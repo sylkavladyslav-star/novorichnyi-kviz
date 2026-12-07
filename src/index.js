@@ -1,5 +1,6 @@
 // Новорічний квіз — сервер кімнат (Cloudflare Worker + Durable Object)
 import { TIME, STAGES, STAGE1, STAGE1_SPARE, STAGE2, ACTORS, RANK_ROUNDS, RANK_SPARE } from './questions.js';
+import { MEDIA } from './media.js';
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const AVATARS = 30;
@@ -161,7 +162,7 @@ export class Room {
         break;
       }
       case 'start': {
-        if (!this.canControl(s.pid) || r.phase !== 'lobby' || !this.gamers().length) return;
+        if (!this.canControl(s.pid) || r.phase !== 'lobby') return; // старт за будь-якої кількості гравців (зручно для перевірки)
         this.startSorting();
         break;
       }
@@ -282,7 +283,7 @@ export class Room {
     let card = null;
     if (item && item.kind === 'stage') card = { kind: 'stage', stage: item.stage, title: item.title, rules: item.rules };
     else if (item) card = { kind: 'q', type: item.type, stage: item.stage, num: item.num, of: item.of, title: item.title, img: item.img || null, credit: item.credit || null, items: item.items || null, options: item.options || null, top: item.top || null, bottom: item.bottom || null, time: item.time };
-    const assets = r.phase === 'lobby' ? [] : r.seq.flatMap(x => [x.img, ...(x.items || []).map(i => i.img)]).filter(u => u && !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u));
+    const assets = r.phase === 'lobby' ? [] : r.seq.flatMap(x => [x.img, ...(x.items || []).map(i => i.img)]).filter(u => u && !u.startsWith('yt:') && !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u));
     return {
       code: r.code, phase: r.phase, ownerPid: r.ownerPid, hostPid: r.hostPid, dataStatus: r.dataStatus,
       players: r.players.map(({ pid, name, avatar, team, score, online }) => ({ pid, name, avatar, team, score, online })),
@@ -362,7 +363,14 @@ function buildSequence(d) {
   const s3 = RANK_ROUNDS.map(def => rankQ(def, d, used) || rankQ(RANK_SPARE[spare++ % RANK_SPARE.length], d, used));
   [[1, s1, TIME.quiz], [2, s2, TIME.next], [3, s3, TIME.rank]].forEach(([n, qs, time]) => {
     seq.push(stage(n));
-    qs.forEach((q, i) => seq.push({ kind: 'q', stage: n, num: i + 1, of: qs.length, time, ...q }));
+    qs.forEach((q, i) => {
+      const key = n + '-' + (n === 1 ? String(i + 1).padStart(2, '0') : String(i + 1));
+      const m = (MEDIA && MEDIA[key]) || {};
+      const item = { kind: 'q', stage: n, num: i + 1, of: qs.length, time, ...q, key };
+      if (m.q) { item.img = m.q; item.credit = null; }
+      if (m.a) item.answer = m.a;
+      seq.push(item);
+    });
   });
   return seq;
 }

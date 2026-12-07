@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Новорічний квіз</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+<script>if(/^#room-[a-z0-9]{6}$/i.test(location.hash))document.documentElement.classList.add("via-link")</script>
 <meta name="theme-color" content="#060914">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -58,6 +59,18 @@ button{-webkit-tap-highlight-color:transparent}
 
 
 .clouds,.mistfx{will-change:transform}
+/* фон не стрибає, коли на телефоні відкривається клавіатура */
+.sky{bottom:auto;height:100vh}
+@supports (height:1lvh){
+  .sky{height:100lvh}
+  .moon{top:8lvh}.clouds{height:60lvh}.ridge{height:52lvh}.mist{height:30lvh}
+  .mistfx{bottom:8lvh;height:30lvh}.trees{height:clamp(220px,44lvh,480px)}
+  .castle{bottom:9lvh}
+}
+#snow{height:100vh;bottom:auto}
+@supports (height:1lvh){#snow{height:100lvh}}
+html.via-link #home{display:none}
+
 body.in-game .flier{opacity:0;transition:opacity .6s}
 @media (pointer:coarse){
   body.in-game .clouds,body.in-game .mistfx{animation-play-state:paused}
@@ -92,7 +105,12 @@ body.in-game .flier{opacity:0;transition:opacity .6s}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;background:rgba(4,6,16,.6);border:1px solid var(--line-soft);border-radius:999px}
 .tab{font:600 14px var(--sans);padding:11px 10px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;transition:background .25s,color .25s,border-color .25s}
 .tab[aria-selected="true"]{background:rgba(214,178,104,.16);border-color:var(--line);color:var(--gold-hi)}
-[role="tabpanel"]{animation:fade .35s var(--ease) both}
+.panes{display:grid}
+.panes>[role="tabpanel"]{grid-area:1/1;transition:opacity .25s ease,visibility .25s}
+.panes>[role="tabpanel"].off{opacity:0;visibility:hidden;pointer-events:none}
+.panes>#view-join{align-self:start}
+.back-btn{position:relative;z-index:5;display:flex;align-items:center;gap:8px;margin:12px auto 0;width:fit-content;font:600 13px var(--sans);color:var(--ink);background:var(--gold-hi);border:0;border-radius:999px;padding:9px 16px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.35);animation:fade .4s var(--ease) both}
+.back-btn svg{width:16px;height:16px}
 .label{display:block;font:500 14px var(--sans);color:var(--muted);margin:18px 0 9px}
 .field{width:100%;font:500 17px var(--sans);color:var(--cream);background:var(--field);border:1px solid var(--line-soft);border-radius:14px;padding:14px 16px;transition:border-color .2s,box-shadow .2s}
 .field::placeholder{color:#6F6A5E}
@@ -204,6 +222,9 @@ body.in-game .flier{opacity:0;transition:opacity .6s}
 .wide .qmedia{max-height:52vh}
 .qmedia.ans{margin:16px 0 0;border-color:var(--ok);animation:zoomin .8s .25s var(--ease) both}
 @keyframes zoomin{from{opacity:0;transform:scale(.94)}}
+.vwrap{position:relative;aspect-ratio:16/9;height:auto;max-height:none;padding:0;overflow:hidden}
+.wide .vwrap{max-width:calc(52vh*16/9);margin-left:auto;margin-right:auto}
+.vwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vnote{font:500 13px var(--sans);color:var(--gold);text-align:center;margin:0 0 12px}
 .credit{font-size:11px;color:var(--muted);text-align:right;margin:-8px 0 12px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -336,6 +357,7 @@ button.opt:active{transform:scale(.99)}
       </button>
     </div>
   </header>
+  <button class="back-btn" id="back" type="button" hidden></button>
 
   <main class="layout" id="home">
     <section class="hero">
@@ -349,9 +371,10 @@ button.opt:active{transform:scale(.99)}
         <button class="tab" role="tab" id="tab-join" aria-selected="false" aria-controls="view-join" type="button" data-i="joinTab"></button>
       </div>
 
+      <div class="panes">
       <div id="view-create" role="tabpanel" aria-labelledby="tab-create">
         <label class="label" for="nick-c" data-i="name"></label>
-        <input class="field" id="nick-c" maxlength="20" data-i-ph="namePh" autocomplete="off">
+        <input class="field" id="nick-c" maxlength="20" data-i-ph="namePh" autocomplete="off" enterkeyhint="done">
         <span class="label" id="av-c-l" data-i="pick"></span>
         <div class="avatars" id="av-c" role="radiogroup" aria-labelledby="av-c-l"></div>
         <p class="hint" data-i="ownerHint"></p>
@@ -359,21 +382,14 @@ button.opt:active{transform:scale(.99)}
         <button class="cta" id="create" type="button" data-i="create"></button>
       </div>
 
-      <div id="view-join" role="tabpanel" aria-labelledby="tab-join" hidden>
+      <div id="view-join" role="tabpanel" aria-labelledby="tab-join" class="off" aria-hidden="true" inert>
         <p class="h" data-i="ticket"></p>
         <label class="label" for="code" data-i="code"></label>
         <div class="slots" id="slots" aria-hidden="true"></div>
-        <input class="field code-input" id="code" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters">
+        <input class="field code-input" id="code" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters" enterkeyhint="go">
         <p class="status" id="status" aria-live="polite"></p>
-        <div id="join-step" hidden>
-          <label class="label" for="nick-j" data-i="name"></label>
-          <input class="field" id="nick-j" maxlength="20" data-i-ph="namePh" autocomplete="off">
-          <span class="label" id="av-j-l" data-i="pick"></span>
-          <div class="avatars" id="av-j" role="radiogroup" aria-labelledby="av-j-l"></div>
-          <p class="hint" data-i="takenHint"></p>
-          <p class="err" id="err-j" role="alert"></p>
-          <button class="cta" id="join" type="button" data-i="joinBtn"></button>
-        </div>
+        <p class="hint" style="text-align:center" data-i="codeHint"></p>
+      </div>
       </div>
     </section>
   </main>
@@ -526,7 +542,7 @@ uk:{mark:'Командний тімбілдінг 2026',title1:'Новорічн
  avatarN:n=>'Персонаж '+n,roomReady:'Кімната зібрана',scan:'Скануйте QR-код камерою телефона або введіть код на сайті.',copyLink:'Скопіювати посилання',copied:'Посилання скопійовано',codeIs:c=>'Код кімнати: '+c,
  players:'Гравці',of:(a,b)=>a+' з '+b,hostTag:'ведучий',makeHost:'Зробити ведучим',hostIs:n=>'Ведучий: <b>'+n+'</b>',
  hostNote:'Ведучий не грає: він зачитує питання й натискає «Далі». Можна обрати себе або будь-кого з гравців.',
- start:'Почати гру',needPlayer:'Потрібен хоча б один гравець, крім ведучого.',even:'Гравців розподілять на чотири доми порівну.',waitHost:'Чекаємо, поки ведучий почне гру',leave:'Вийти з кімнати',
+ start:'Почати гру',needPlayer:'Гравців поки немає: гра піде без команд, зручно для перевірки.',codeHint:'Або просто відскануй QR-код з екрана ведучого.',roomN:c=>'Кімната '+c,toHome:'На головну',backTo:c=>'Повернутися в кімнату '+c,joinTitle:'Як тебе звати',noPlayers:'У цій грі не було гравців',even:'Гравців розподілять на чотири доми порівну.',waitHost:'Чекаємо, поки ведучий почне гру',leave:'Вийти з кімнати',
  data_loading:'Фото й дані для раундів завантажуються…',data_ready:'Фото й дані для раундів готові.',data_partial:'Частину фото не вдалося завантажити, ці раунди замінено запасними.',data_failed:'Фото й дані недоступні, гра використає запасні раунди без фото.',
  sorting:'Церемонія розподілу',toHouse:h=>'до дому <b>'+h+'</b>',stageN:n=>'Етап '+n,next:'Далі',startTimer:'Почати відлік',showAnswer:'Показати відповідь зараз',toResults:'До підсумків',
  waitNext:'Ведучий зараз продовжить',listen:'Слухайте ведучого. Відлік почнеться, щойно він натисне «Далі».',keyHint:'Пробіл або Enter — далі',
@@ -545,7 +561,7 @@ en:{mark:'Team building 2026',title1:'New Year',title2:'quiz',lead:'A winter eve
  avatarN:n=>'Character '+n,roomReady:'The room is ready',scan:'Scan the QR code with your phone camera or enter the code on the site.',copyLink:'Copy link',copied:'Link copied',codeIs:c=>'Room code: '+c,
  players:'Players',of:(a,b)=>a+' of '+b,hostTag:'host',makeHost:'Make host',hostIs:n=>'Host: <b>'+n+'</b>',
  hostNote:'The host doesn’t play: they read the questions and press “Next”. Pick yourself or any player.',
- start:'Start the game',needPlayer:'You need at least one player besides the host.',even:'Players will be split evenly into four houses.',waitHost:'Waiting for the host to start the game',leave:'Leave the room',
+ start:'Start the game',needPlayer:'No players yet: the game will run without houses, handy for a test.',codeHint:'Or just scan the QR code on the host’s screen.',roomN:c=>'Room '+c,toHome:'Back to start',backTo:c=>'Return to room '+c,joinTitle:'What’s your name',noPlayers:'There were no players in this game',even:'Players will be split evenly into four houses.',waitHost:'Waiting for the host to start the game',leave:'Leave the room',
  data_loading:'Loading photos and data for the rounds…',data_ready:'Photos and data for the rounds are ready.',data_partial:'Some photos didn’t load, so those rounds were swapped for spare ones.',data_failed:'Photos and data are unavailable, so the game will use spare rounds without photos.',
  sorting:'Sorting ceremony',toHouse:h=>'joins <b>'+h+'</b>',stageN:n=>'Stage '+n,next:'Next',startTimer:'Start the timer',showAnswer:'Show the answer now',toResults:'See the results',
  waitNext:'The host will continue shortly',listen:'Listen to the host. The timer starts as soon as they press “Next”.',keyHint:'Space or Enter — next',
@@ -569,7 +585,7 @@ function applyStatic(){
 function setLang(l){
   if(l===lang)return;lang=l;try{localStorage.setItem('kviz-lang',l)}catch(e){}
   applyStatic();
-  if(lastErr.c)$('err-c').textContent=t(lastErr.c);if(lastErr.j)$('err-j').textContent=t(lastErr.j);
+  if(lastErr.c)$('err-c').textContent=t(lastErr.c);
   if(lastStatus)setStatus(lastStatus.k,lastStatus.a);
   keepScroll=true;viewKey='';render();
 }
@@ -608,14 +624,21 @@ const ORN='<svg class="orn" viewBox="0 0 180 14" aria-hidden="true"><line x1="0"
 
 const toastEl=$('toast');let tt;
 function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),3200)}
-const lastErr={c:'',j:''};
-function setErr(w,k){lastErr[w]=k;$('err-'+w).textContent=k?t(k):''}
+const lastErr={c:'',j:'',r:''};
+function setErr(w,k){lastErr[w]=k;const el=$('err-'+w);if(el)el.textContent=k?t(k):''}
 let lastStatus=null;
 function setStatus(k,a){lastStatus=k?{k,a}:null;const v=k?T[lang][k]:'';$('status').textContent=typeof v==='function'?v(a):v}
 
 /* ---------- сесія і з’єднання ---------- */
+// Сесія вкладки (оновлення сторінки повертає в гру) + остання кімната (кнопка «Повернутися»).
 let session=null;try{session=JSON.parse(sessionStorage.getItem('kviz-session')||'null')}catch(e){}
-function saveSession(){try{session?sessionStorage.setItem('kviz-session',JSON.stringify(session)):sessionStorage.removeItem('kviz-session')}catch(e){}}
+let lastJoin=null,autoRejoin=null;
+let lastRoom=null;try{lastRoom=JSON.parse(localStorage.getItem('kviz-last')||'null')}catch(e){}
+if(lastRoom&&Date.now()-lastRoom.t>12*3600e3)lastRoom=null;
+function saveSession(){try{
+  session?sessionStorage.setItem('kviz-session',JSON.stringify(session)):sessionStorage.removeItem('kviz-session');
+  if(session&&session.pid){const prev=lastRoom&&lastRoom.code===session.code?lastRoom:{};lastRoom={code:session.code,pid:session.pid,t:Date.now(),name:lastJoin?lastJoin.name:prev.name,avatar:lastJoin?lastJoin.avatar:(prev.avatar!==undefined?prev.avatar:-1)};localStorage.setItem('kviz-last',JSON.stringify(lastRoom))}
+}catch(e){}}
 let ws=null,wsCode=null,S=null,recvAt=0,me=null,pending=null,closing=false,retryT=null,retryN=0,connT=null;
 const conn=$('conn');
 function connect(code){
@@ -639,19 +662,22 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wsCode&&(
 function onServer(m){
   if(m.t==='state'){
     S=m.s;recvAt=Date.now();
+    if(me){const mp=S.players.find(p=>p.pid===me);if(mp&&(!lastJoin||lastJoin.name!==mp.name||lastJoin.avatar!==mp.avatar)){lastJoin={name:mp.name,avatar:mp.avatar};saveSession()}}
     if(!me&&session&&session.code===S.code&&session.pid&&!pending){session.pid=null;saveSession()}
+    if(!me&&autoRejoin&&autoRejoin.code===S.code&&!pending){const a=autoRejoin;autoRejoin=null;
+      if(a.name&&a.avatar>=0&&S.phase!=='final'&&!S.players.some(p=>p.avatar===a.avatar)){lastJoin={name:a.name,avatar:a.avatar};session={code:S.code,pid:null};sendWs({t:'join',name:a.name,avatar:a.avatar});return}}
     if(pending&&!me){sendWs({t:'join',...pending});pending=null}
     render();
   }else if(m.t==='joined'){
     me=m.pid;session=Object.assign(session||{},{code:wsCode,pid:m.pid});saveSession();
     if(location.hash)history.replaceState(null,'',location.pathname);
-    $('create').removeAttribute('aria-busy');$('join').removeAttribute('aria-busy');
+    $('create').removeAttribute('aria-busy');const jb=$('join-r');if(jb)jb.removeAttribute('aria-busy');
   }else if(m.t==='error'){
     const k={taken:'eTaken',name:'eName',avatar:'eAvatar',started:'eStarted',full:'eFull'}[m.code]||'eGeneric';
-    if(m.code==='taken'){selJ=-1;selC=-1}
-    setErr($('view-join').hidden?'c':'j',k);
-    $('create').removeAttribute('aria-busy');$('join').removeAttribute('aria-busy');
-    renderHome();
+    if(m.code==='taken'){selJ=-1;selC=-1;joinSel=-1}
+    if(joinCode&&$('err-r'))setErr('r',k);else setErr('c',k);
+    $('create').removeAttribute('aria-busy');const jb=$('join-r');if(jb)jb.removeAttribute('aria-busy');
+    render();
   }
 }
 const deadline=()=>recvAt+(S?S.remaining:0);
@@ -659,7 +685,10 @@ const deadline=()=>recvAt+(S?S.remaining:0);
 /* ---------- головна ---------- */
 let selC=-1,selJ=-1;
 const tabC=$('tab-create'),tabJ=$('tab-join');
-function tab(w){const c=w==='create';tabC.setAttribute('aria-selected',c);tabJ.setAttribute('aria-selected',!c);$('view-create').hidden=!c;$('view-join').hidden=c}
+function tab(w){
+  const c=w==='create';tabC.setAttribute('aria-selected',c);tabJ.setAttribute('aria-selected',!c);
+  [[$('view-create'),c],[$('view-join'),!c]].forEach(([el,on])=>{el.classList.toggle('off',!on);el.toggleAttribute('inert',!on);el.setAttribute('aria-hidden',!on)});
+}
 tabC.onclick=()=>tab('create');tabJ.onclick=()=>tab('join');
 
 // Сітка персонажів оновлюється без перемальовування: зайняті плавно зникають, решта лишається на місці.
@@ -683,13 +712,10 @@ function grid(el,taken,sel,onPick){
 function takenSet(){return new Set(S&&S.code===wsCode?S.players.map(p=>p.avatar):[])}
 function renderHome(){
   grid($('av-c'),new Set(),selC,i=>{selC=i;setErr('c','');renderHome()});
-  const tk=takenSet();
-  if(selJ>=0&&tk.has(selJ)){selJ=-1;setErr('j','eSnatched')}
-  grid($('av-j'),tk,selJ,i=>{selJ=i;setErr('j','');renderHome()});
-  const inRoom=S&&S.code===codeIn.value&&S.code===wsCode&&!me;
-  $('join-step').hidden=!(inRoom&&S.phase!=='final');
-  if(inRoom){const n=S.players.filter(p=>p.pid!==S.hostPid).length;if(S.phase==='final')setStatus('eStarted');else if(S.phase==='lobby')setStatus('found',n);else setStatus('lateJoin',n)}
+  const bk=$('back');const show=!me&&!joinCode&&lastRoom&&!(session&&session.pid);
+  bk.hidden=!show;if(show){const h='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6 4 12l6 6"/><path d="M4 12h11a5 5 0 0 1 0 10h-2"/></svg>'+esc(t('backTo')(lastRoom.code));if(bk._h!==h){bk.innerHTML=h;bk._h=h}}
 }
+$('back').onclick=()=>{if(!lastRoom)return;autoRejoin=lastRoom;session={code:lastRoom.code,pid:lastRoom.pid};saveSession();joinCode=lastRoom.code;render();lookRoom(lastRoom.code)};
 
 $('create').onclick=async()=>{
   const name=$('nick-c').value.trim();
@@ -699,7 +725,7 @@ $('create').onclick=async()=>{
   try{
     const r=await fetch('/api/rooms',{method:'POST'});if(!r.ok)throw 0;
     const {code,ownerKey}=await r.json();
-    session={code,pid:null};saveSession();pending={name,avatar:selC,ownerKey};connect(code);
+    session={code,pid:null};saveSession();lastJoin={name,avatar:selC};pending={name,avatar:selC,ownerKey};connect(code);
   }catch(e){setErr('c','eCreate');btn.removeAttribute('aria-busy')}
 };
 $('nick-c').oninput=()=>setErr('c','');
@@ -709,28 +735,20 @@ function syncSlots(){
   if(slots.children.length!==6){slots.innerHTML='';for(let i=0;i<6;i++)slots.appendChild(document.createElement('span'))}
   [...slots.children].forEach((s,i)=>{const c=codeIn.value[i]||'';s.className='slot'+(c?' on':'');s.textContent=c});
 }
+let joinCode=null,joinNote=null;
 async function lookRoom(code){
-  setStatus('searching');$('join-step').hidden=true;
+  joinNote='searching';
+  if(!joinCode)setStatus('searching');
   try{
     const r=await fetch('/api/rooms/'+code);
-    if(codeIn.value!==code)return;
-    if(r.status===404){setStatus('notFound');return}
+    if(r.status===404){joinNote='notFound';if(joinCode===code)render();else setStatus('notFound');return}
     if(!r.ok)throw 0;
-    connect(code);
-  }catch(e){setStatus('checkFail')}
+    joinNote=null;joinCode=code;setStatus(null);connect(code);render();
+  }catch(e){joinNote='checkFail';if(joinCode===code)render();else setStatus('checkFail')}
 }
-codeIn.oninput=()=>{codeIn.value=codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);syncSlots();setErr('j','');
-  if(codeIn.value.length===6)lookRoom(codeIn.value);else{setStatus(null);$('join-step').hidden=true}};
-$('nick-j').oninput=()=>setErr('j','');
-$('join').onclick=()=>{
-  const name=$('nick-j').value.trim();
-  if(!name){setErr('j','eName');$('nick-j').focus();return}
-  if(selJ<0){setErr('j','eAvatar');return}
-  const btn=$('join');if(btn.getAttribute('aria-busy'))return;btn.setAttribute('aria-busy','true');
-  session={code:wsCode,pid:null};saveSession();
-  if(!sendWs({t:'join',name,avatar:selJ})){pending={name,avatar:selJ};connect(wsCode)}
-  setTimeout(()=>btn.removeAttribute('aria-busy'),4000);
-};
+codeIn.oninput=()=>{codeIn.value=codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);syncSlots();
+  if(codeIn.value.length===6){codeIn.blur();lookRoom(codeIn.value)}else setStatus(null)};
+function toHome(){joinCode=null;joinNote=null;if(!me){closing=true;try{ws&&ws.close()}catch(e){}ws=null;wsCode=null;S=null}if(location.hash)history.replaceState(null,'',location.pathname);document.documentElement.classList.remove('via-link');sc.innerHTML='';viewKey='';render()}
 syncSlots();
 
 /* ---------- гра: ролі й допоміжне ---------- */
@@ -765,8 +783,10 @@ document.addEventListener('keydown',e=>{
 
 function render(){
   const p=myP();const inGame=!!(me&&S&&p);
+  const joining=!inGame&&!!joinCode;
   setGameMode(inGame&&S.phase!=='lobby');
-  $('home').hidden=inGame;$('game').hidden=!inGame;
+  $('home').hidden=inGame||joining;$('game').hidden=!(inGame||joining);
+  if(joining){joinView();renderHome();return}
   if(!inGame){viewKey='';renderHome();return}
   preload();
   $('game').classList.toggle('wide',isHost());
@@ -783,6 +803,52 @@ function render(){
 }
 let scoresSnap=[0,0,0,0];
 function prevScoresKeep(){prevScores=scoresSnap.slice()}
+
+/* ---------- екран входу в кімнату (з QR або за кодом) ---------- */
+let joinSel=-1;
+function joinView(){
+  const ready=S&&S.code===joinCode&&wsCode===joinCode;
+  const key='join:'+joinCode+':'+(ready?(S.phase==='final'?'f':'r'):(joinNote||'load'))+':'+lang;
+  if(key!==viewKey){
+    viewKey=key;
+    if(!ready||S.phase==='final'){
+      const msg=ready?t('eStarted'):t(joinNote==='notFound'?'notFound':joinNote==='checkFail'?'checkFail':'searching');
+      swap('<p class="h">'+esc(t('roomN')(joinCode))+'</p><p class="status" style="margin-top:14px">'+msg+'</p><button class="link" id="home-r" type="button">'+t('toHome')+'</button>',()=>{$('home-r').onclick=toHome});
+      return;
+    }
+    const nm=$('nick-r')?$('nick-r').value:'';
+    swap('<p class="h">'+esc(t('roomN')(S.code))+'</p><p class="status" id="jstatus"></p><div class="section-t"><span>'+t('players')+'</span><span id="jcnt"></span></div><div class="players" id="jpls"></div>'+
+      '<label class="label" for="nick-r" style="margin-top:24px">'+t('joinTitle')+'</label><input class="field" id="nick-r" maxlength="20" placeholder="'+esc(t('namePh'))+'" autocomplete="off" enterkeyhint="done">'+
+      '<span class="label" id="av-r-l">'+t('pick')+'</span><div class="avatars" id="av-r" role="radiogroup" aria-labelledby="av-r-l"></div><p class="hint">'+t('takenHint')+'</p><p class="err" id="err-r" role="alert"></p>'+
+      '<button class="cta" id="join-r" type="button">'+t('joinBtn')+'</button><button class="link" id="home-r" type="button">'+t('toHome')+'</button>',()=>{
+      const inp=$('nick-r');inp.value=nm;inp.oninput=()=>setErr('r','');
+      inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();inp.blur()}};
+      $('home-r').onclick=toHome;
+      $('join-r').onclick=()=>{
+        const name=inp.value.trim();
+        if(!name){setErr('r','eName');inp.focus({preventScroll:true});return}
+        if(joinSel<0){setErr('r','eAvatar');return}
+        const b=$('join-r');if(b.getAttribute('aria-busy'))return;b.setAttribute('aria-busy','true');
+        session={code:joinCode,pid:null};saveSession();lastJoin={name,avatar:joinSel};
+        if(!sendWs({t:'join',name,avatar:joinSel})){pending={name,avatar:joinSel};connect(joinCode)}
+        setTimeout(()=>b.removeAttribute('aria-busy'),4000);
+      };
+      joinUpdate();
+    });
+    return;
+  }
+  if(ready)joinUpdate();
+}
+function joinUpdate(){
+  if(!$('jpls')||!S)return;
+  const n=gamers().length;
+  $('jstatus').textContent=S.phase==='lobby'?t('found')(n):t('lateJoin')(n);
+  $('jcnt').textContent=t('of')(S.players.length,AVATAR_COUNT);
+  syncPlayers($('jpls'),[...S.players].sort((a,b)=>(b.pid===S.hostPid)-(a.pid===S.hostPid)),x=>'<img src="'+AV(x.avatar)+'" alt=""><span class="nm">'+esc(x.name)+'</span>'+(x.pid===S.hostPid?'<span class="tag">'+t('hostTag')+'</span>':''));
+  const tk=takenSet();
+  if(joinSel>=0&&tk.has(joinSel)){joinSel=-1;setErr('r','eSnatched')}
+  grid($('av-r'),tk,joinSel,i=>{joinSel=i;setErr('r','');joinUpdate()});
+}
 
 /* ---------- лобі ---------- */
 function lobbyView(fresh){
@@ -825,10 +891,10 @@ function lobbyUpdate(){
   const act=$('lobby-act');const want=canCtl()?'ctl:'+gamers().length+lang:'wait'+lang;
   if(act._k!==want){act._k=want;
     act.innerHTML=canCtl()?'<button class="cta" id="start" type="button" style="margin-top:22px">'+t('start')+'</button><p class="hint" style="text-align:center">'+(gamers().length?t('even'):t('needPlayer'))+'</p>':'<p class="wait">'+t('waitHost')+'</p>';
-    if(canCtl())$('start').onclick=()=>{if(!gamers().length){toast(t('needPlayer'));return}sendWs({t:'start'})};
+    if(canCtl())$('start').onclick=()=>sendWs({t:'start'});
   }
 }
-function leave(){sendWs({t:'leave'});closing=true;try{ws&&ws.close()}catch(e){}ws=null;wsCode=null;S=null;me=null;session=null;saveSession();selJ=-1;codeIn.value='';syncSlots();setStatus(null);sc.innerHTML='';render()}
+function leave(){sendWs({t:'leave'});closing=true;try{ws&&ws.close()}catch(e){}ws=null;wsCode=null;S=null;me=null;session=null;try{sessionStorage.removeItem('kviz-session')}catch(e){}joinCode=null;selJ=-1;codeIn.value='';syncSlots();setStatus(null);sc.innerHTML='';viewKey='';render()}
 
 /* ---------- розподіл ---------- */
 function sortView(fresh){
@@ -867,6 +933,12 @@ const isVid=u=>/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u||'');
 function mediaHtml(src,opt){
   opt=opt||{};if(!src)return '';
   const cls='qmedia'+(opt.answer?' ans':'');
+  const yt=/^yt:([\w-]{6,20})(?:@(\d+)(?:-(\d+))?)?$/.exec(src);
+  if(yt){
+    if(isHost()&&opt.video!==false){const q='autoplay=1&rel=0&playsinline=1&modestbranding=1'+(yt[2]?'&start='+yt[2]:'')+(yt[3]?'&end='+yt[3]:'');
+      return '<div class="'+cls+' vwrap"><iframe src="https://www.youtube-nocookie.com/embed/'+yt[1]+'?'+q+'" title="YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="eager"></iframe></div>'}
+    return opt.video===false?'':'<p class="vnote">'+t('onHostScreen')+'</p>';
+  }
   if(isVid(src)){
     if(isHost()&&opt.video!==false)return '<video class="'+cls+'" src="'+esc(src)+'" controls autoplay playsinline preload="auto" onerror="this.remove()"></video>';
     return opt.video===false?'':'<p class="vnote">'+t('onHostScreen')+'</p>';
@@ -987,6 +1059,7 @@ function revealView(fresh){
 function finalView(fresh){
   if(!fresh)return;
   const teams=usedTeams().sort((a,b)=>S.teamScores[b]-S.teamScores[a]);const w=teams[0];
+  if(w===undefined){swap('<p class="h">'+t('noPlayers')+'</p>'+(canCtl()?'<button class="cta" id="again" type="button" style="margin-top:22px">'+t('again')+'</button>':'')+'<button class="link" id="leave2" type="button">'+t('leave')+'</button>',()=>{const a=$('again');if(a)a.onclick=()=>sendWs({t:'again'});$('leave2').onclick=leave});return}
   const top=[...gamers()].sort((a,b)=>b.score-a.score).slice(0,3);
   swap('<p class="h">'+t('winner')+'</p><div class="spot" style="min-height:0;'+hvars(w)+'">'+crest(w,';width:110px;height:110px')+'<span class="who" style="color:var(--hc)">'+hname(w)+'</span><span class="to">'+pts(S.teamScores[w])+' '+t('pw')(S.teamScores[w])+'</span></div>'+boardHtml(null,true)+'<div class="section-t"><span>'+t('best')+'</span></div><div class="players">'+top.map((x,i)=>'<div class="pl"><img src="'+AV(x.avatar)+'" alt=""><span class="nm">'+(i+1)+'. '+esc(x.name)+'</span><span class="tag">'+pts(x.score)+'</span></div>').join('')+'</div>'+(canCtl()?'<button class="cta" id="again" type="button" style="margin-top:22px">'+t('again')+'</button>':'<p class="wait">'+t('thanks')+'</p>')+'<button class="link" id="leave2" type="button">'+t('leave')+'</button>',()=>{
     animateBoard();const a=$('again');if(a)a.onclick=()=>sendWs({t:'again'});$('leave2').onclick=leave;
@@ -1008,12 +1081,15 @@ setInterval(tick,200);
 
 /* ---------- старт ---------- */
 function fromHash(){
-  const m=location.hash.match(/^#room-([a-z0-9]{6})$/i);
-  if(m&&!me){tab('join');codeIn.value=m[1].toUpperCase();syncSlots();lookRoom(codeIn.value);setTimeout(()=>$('nick-j').focus({preventScroll:true}),400)}
+  const m=location.hash.match(/^#room-([a-z0-9]{6})$/i);if(!m||me)return;
+  const code=m[1].toUpperCase();joinCode=code;tab('join');codeIn.value=code;syncSlots();render();
+  if(session&&session.code===code&&session.pid){lookRoom(code);return}
+  lookRoom(code);
 }
 addEventListener('hashchange',fromHash);
 if(session&&session.code&&session.pid&&!location.hash){
-  fetch('/api/rooms/'+session.code).then(r=>{if(r.ok)connect(session.code);else{session=null;saveSession()}}).catch(()=>{});
+  joinCode=session.code;
+  fetch('/api/rooms/'+session.code).then(r=>{if(r.ok){connect(session.code)}else{session=null;saveSession();joinCode=null;render()}}).catch(()=>{});
 }
 applyStatic();
 fromHash();
