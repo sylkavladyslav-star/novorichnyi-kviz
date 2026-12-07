@@ -1,0 +1,117 @@
+// Усі питання квізу. Редагуй тут: текст українською (uk) і англійською (en).
+// У питаннях з варіантами ПРАВИЛЬНА відповідь завжди ПЕРША — у грі варіанти перемішуються.
+
+export const TIME = { quiz: 45000, next: 45000, rank: 60000 };
+
+export const STAGES = [
+  { title: { uk: 'Етап 1. Квіз', en: 'Stage 1. Quiz' },
+    rules: { uk: '10 питань. Обери одну відповідь із чотирьох. Правильна відповідь — 1 бал.', en: '10 questions. Pick one answer out of four. Each correct answer is worth 1 point.' } },
+  { title: { uk: 'Етап 2. Що станеться далі?', en: 'Stage 2. What happens next?' },
+    rules: { uk: '5 сцен з історії. Вгадай, що відбудеться далі. Правильна відповідь — 1 бал.', en: '5 scenes from the story. Guess what happens next. Each correct answer is worth 1 point.' } },
+  { title: { uk: 'Етап 3. Розстав по порядку', en: 'Stage 3. Put them in order' },
+    rules: { uk: '4 раунди. Перетягни картки в правильному порядку. За кожне вгадане місце — 0,5 бала.', en: '4 rounds. Drag the cards into the right order. Each correct position is worth 0.5 points.' } },
+];
+
+const Q = (uk, en, ...o) => ({ q: { uk, en }, o: o.map(([u, e]) => ({ uk: u, en: e })) });
+
+// Етап 1 — від легших до складніших.
+// answer: фото або відео, яке показується разом із правильною відповіддю (файл кладеш у public/media/).
+// media: фото або відео до самого питання. Відео грає тільки на екрані ведучого.
+export const STAGE1 = [
+  { ...Q('З якої платформи вирушає Гоґвортс-експрес?', 'Which platform does the Hogwarts Express leave from?', ['9¾', '9¾'], ['7½', '7½'], ['10¼', '10¼'], ['3¾', '3¾']), answer: 'media/1-01.jpg' },
+  { ...Q('Як звати сову Гаррі?', 'What is the name of Harry’s owl?', ['Гедвіґа', 'Hedwig'], ['Ерол', 'Errol'], ['Фоукс', 'Fawkes'], ['Бакбік', 'Buckbeak']), answer: 'media/1-02.jpg' },
+  { ...Q('Хто такий Добі?', 'Who is Dobby?', ['Домовий ельф', 'A house-elf'], ['Ґоблін', 'A goblin'], ['Кентавр', 'A centaur'], ['Привид', 'A ghost']), answer: 'media/1-03.jpg' },
+  { ...Q('Що робить заклинання «Люмос»?', 'What does the “Lumos” spell do?', ['Запалює світло на кінці палички', 'Lights the tip of the wand'], ['Відмикає двері', 'Unlocks doors'], ['Притягує предмет', 'Summons an object'], ['Обеззброює суперника', 'Disarms an opponent']), answer: 'media/1-04.jpg' },
+  { ...Q('Яке заклинання змушує предмети левітувати?', 'Which spell makes objects levitate?', ['Вінгардіум Левіоса', 'Wingardium Leviosa'], ['Алогомора', 'Alohomora'], ['Акціо', 'Accio'], ['Люмос', 'Lumos']), answer: 'media/1-05.jpg' },
+  { ...Q('Що має впіймати ловець у квідичі?', 'What must the Seeker catch in Quidditch?', ['Золотий снич', 'The Golden Snitch'], ['Кваффл', 'The Quaffle'], ['Бладжер', 'A Bludger'], ['Чарівну паличку', 'A wand']), answer: 'media/1-06.jpg' },
+  { ...Q('Якої форми патронус Гаррі?', 'What form does Harry’s Patronus take?', ['Олень', 'A stag'], ['Видра', 'An otter'], ['Кіт', 'A cat'], ['Вовк', 'A wolf']), answer: 'media/1-07.jpg' },
+  { ...Q('Скільки гравців у команді з квідичу?', 'How many players are on a Quidditch team?', ['7', '7'], ['5', '5'], ['9', '9'], ['11', '11']), answer: 'media/1-08.jpg' },
+  { ...Q('Що Рон щороку отримує на Різдво від мами?', 'What does Ron get from his mum every Christmas?', ['В’язаний светр', 'A knitted jumper'], ['Шоколадну жабу', 'A Chocolate Frog'], ['Нову мітлу', 'A new broom'], ['Книгу заклять', 'A spellbook']), answer: 'media/1-09.jpg' },
+  { ...Q('Що це за місце?', 'What is this place?', ['Віадук Гленфіннан, Шотландія', 'Glenfinnan Viaduct, Scotland'], ['Замок Алнвік, Англія', 'Alnwick Castle, England'], ['Даремський собор', 'Durham Cathedral'], ['Вокзал Кінґс-Крос, Лондон', 'King’s Cross station, London']),
+    wiki: 'Glenfinnan_Viaduct', answer: 'media/1-10.jpg', fact: { uk: 'Саме через цей віадук їде Гоґвортс-експрес.', en: 'The Hogwarts Express crosses this very viaduct.' } },
+];
+// Якщо фото для питання з картинкою не завантажиться, його замінить це питання.
+export const STAGE1_SPARE = Q('Що робить заклинання «Експеліармус»?', 'What does “Expelliarmus” do?', ['Обеззброює суперника', 'Disarms an opponent'], ['Змушує предмет літати', 'Makes an object fly'], ['Стирає пам’ять', 'Erases memories'], ['Загоює рани', 'Heals wounds']);
+
+// Етап 2 — від легших до складніших. media: кадр або коротке відео сцени до питання, answer: що сталося далі.
+export const STAGE2 = [
+  { ...Q('Келих вогню вже назвав трьох чемпіонів, але раптом викидає ще один папірець. Чиє там ім’я?', 'The Goblet of Fire has named three champions, then suddenly spits out one more slip. Whose name is on it?',
+    ['Гаррі Поттера', 'Harry Potter'], ['Рона Візлі', 'Ron Weasley'], ['Драко Мелфоя', 'Draco Malfoy'], ['Невіла Лонґботома', 'Neville Longbottom']), media: 'media/2-1-q.jpg', answer: 'media/2-1.jpg' },
+  { ...Q('На бенкет до Гелловіну до Великої зали вбігає професор Квірел. Що він повідомляє?', 'Professor Quirrell runs into the Great Hall during the Halloween feast. What does he announce?',
+    ['У підземеллі троль', 'There’s a troll in the dungeon'], ['Школу закривають на карантин', 'The school is closing for quarantine'], ['Зникла Герміона', 'Hermione is missing'], ['Гаррі виключили зі школи', 'Harry has been expelled']), media: 'media/2-2-q.jpg', answer: 'media/2-2.jpg' },
+  { ...Q('Гаррі й Рон не можуть пройти крізь бар’єр на платформу 9¾. Що вони роблять?', 'Harry and Ron can’t get through the barrier to Platform 9¾. What do they do?',
+    ['Летять до Гоґвортсу зачарованим автомобілем', 'They fly to Hogwarts in an enchanted car'], ['Чекають наступного потяга', 'They wait for the next train'], ['Пишуть листа Дамблдору', 'They write a letter to Dumbledore'], ['Повертаються додому', 'They go back home']), media: 'media/2-3-q.jpg', answer: 'media/2-3.jpg' },
+  { ...Q('Гаррі з Дурслями в зоопарку й несподівано розмовляє з удавом. Що відбувається далі?', 'At the zoo with the Dursleys, Harry suddenly talks to a boa constrictor. What happens next?',
+    ['Скло вольєра зникає, і змія вислизає', 'The glass vanishes and the snake slithers out'], ['Змія кусає Дадлі', 'The snake bites Dudley'], ['Гаррі сам перетворюється на змію', 'Harry turns into a snake himself'], ['У зоопарк приходить Геґрід', 'Hagrid arrives at the zoo']), media: 'media/2-4-q.jpg', answer: 'media/2-4.jpg' },
+  { ...Q('Тітка Мардж за столом ображає батьків Гаррі. Що стається?', 'At the dinner table, Aunt Marge insults Harry’s parents. What happens?',
+    ['Вона роздувається, як повітряна куля, і злітає', 'She inflates like a balloon and floats away'], ['Гаррі тікає через вікно', 'Harry escapes through the window'], ['З’являється Дамблдор', 'Dumbledore appears'], ['У будинку гасне світло', 'All the lights in the house go out']), media: 'media/2-5-q.jpg', answer: 'media/2-5.jpg' },
+];
+
+// Актори для раундів з фото. Зріст, дати народження й фото сервер бере з Wikidata / Wikimedia Commons.
+export const ACTORS = [
+  ['Гаррі Поттер', 'Harry Potter', 'Деніел Редкліф', 'Daniel Radcliffe'],
+  ['Герміона Ґрейнджер', 'Hermione Granger', 'Емма Вотсон', 'Emma Watson'],
+  ['Рон Візлі', 'Ron Weasley', 'Руперт Ґрінт', 'Rupert Grint'],
+  ['Албус Дамблдор', 'Albus Dumbledore', 'Майкл Ґембон', 'Michael Gambon'],
+  ['Северус Снейп', 'Severus Snape', 'Алан Рікман', 'Alan Rickman'],
+  ['Рубеус Геґрід', 'Rubeus Hagrid', 'Роббі Колтрейн', 'Robbie Coltrane'],
+  ['Мінерва Макґонеґел', 'Minerva McGonagall', 'Меґґі Сміт', 'Maggie Smith'],
+  ['Драко Мелфой', 'Draco Malfoy', 'Том Фелтон', 'Tom Felton'],
+  ['Лорд Волдеморт', 'Lord Voldemort', 'Рейф Файнс', 'Ralph Fiennes'],
+  ['Сіріус Блек', 'Sirius Black', 'Ґері Олдмен', 'Gary Oldman'],
+  ['Луна Лавґуд', 'Luna Lovegood', 'Еванна Лінч', 'Evanna Lynch'],
+  ['Невіл Лонґботом', 'Neville Longbottom', 'Метью Льюїс', 'Matthew Lewis'],
+  ['Джіні Візлі', 'Ginny Weasley', 'Бонні Райт', 'Bonnie Wright'],
+  ['Белатриса Лестранж', 'Bellatrix Lestrange', 'Гелена Бонем Картер', 'Helena Bonham Carter'],
+  ['Луціус Мелфой', 'Lucius Malfoy', 'Джейсон Айзекс', 'Jason Isaacs'],
+  ['Ремус Люпин', 'Remus Lupin', 'Девід Тьюліс', 'David Thewlis'],
+  ['Долорес Амбридж', 'Dolores Umbridge', 'Імелда Стонтон', 'Imelda Staunton'],
+  ['Седрик Діґорі', 'Cedric Diggory', 'Роберт Паттінсон', 'Robert Pattinson'],
+  ['Молі Візлі', 'Molly Weasley', 'Джулі Волтерс', 'Julie Walters'],
+  ['Ґилдерой Локарт', 'Gilderoy Lockhart', 'Кеннет Брана', 'Kenneth Branagh'],
+].map(([uk, enName, actorUk, en]) => ({ name: { uk, en: enName }, actor: { uk: actorUk, en }, en }));
+
+// Раунди етапу 3 — від легших до складніших. Для «static» картки вказані В ПРАВИЛЬНОМУ ПОРЯДКУ (згори вниз).
+export const RANK_ROUNDS = [
+  { type: 'static', answer: 'media/3-1.jpg',
+    title: { uk: 'Розстав події першого року Гаррі в Гоґвортсі за порядком', en: 'Put the events of Harry’s first year at Hogwarts in order' },
+    top: { uk: 'Найраніше', en: 'Earliest' }, bottom: { uk: 'Найпізніше', en: 'Latest' },
+    items: [
+      { name: { uk: 'Церемонія розподілу', en: 'The Sorting ceremony' }, value: { uk: '1 вересня', en: '1 September' } },
+      { name: { uk: 'Троль у школі на Гелловін', en: 'A troll in the school on Halloween' }, value: { uk: 'Гелловін', en: 'Halloween' } },
+      { name: { uk: 'Перший матч Гаррі з квідичу', en: 'Harry’s first Quidditch match' }, value: { uk: 'Листопад', en: 'November' } },
+      { name: { uk: 'Мантія-невидимка в подарунок', en: 'The Invisibility Cloak as a gift' }, value: { uk: 'Різдво', en: 'Christmas' } },
+    ] },
+  { type: 'actors', metric: 'age', answer: 'media/3-2.jpg' },
+  { type: 'actors', metric: 'height', answer: 'media/3-3.jpg' },
+  { type: 'static', answer: 'media/3-4.jpg',
+    title: { uk: 'Розстав факультети за балами наприкінці першого року Гаррі (після бонусів Дамблдора)', en: 'Rank the houses by points at the end of Harry’s first year (after Dumbledore’s bonus points)' },
+    top: { uk: 'Найбільше балів', en: 'Most points' }, bottom: { uk: 'Найменше балів', en: 'Fewest points' },
+    items: [
+      { name: { uk: 'Ґрифіндор', en: 'Gryffindor' }, value: { uk: '482 бали', en: '482 points' } },
+      { name: { uk: 'Слизерин', en: 'Slytherin' }, value: { uk: '472 бали', en: '472 points' } },
+      { name: { uk: 'Рейвенклов', en: 'Ravenclaw' }, value: { uk: '426 балів', en: '426 points' } },
+      { name: { uk: 'Гафелпаф', en: 'Hufflepuff' }, value: { uk: '352 бали', en: '352 points' } },
+    ] },
+];
+// Запасні раунди, якщо дані акторів не завантажаться (по одному на кожен раунд з акторами).
+export const RANK_SPARE = [
+  { type: 'static',
+    title: { uk: 'Розстав книжки за порядком виходу', en: 'Put the books in order of publication' },
+    top: { uk: 'Найперша', en: 'First' }, bottom: { uk: 'Найпізніша', en: 'Latest' },
+    items: [
+      { name: { uk: 'Таємна кімната', en: 'Chamber of Secrets' }, value: { uk: '1998', en: '1998' } },
+      { name: { uk: 'В’язень Азкабану', en: 'Prisoner of Azkaban' }, value: { uk: '1999', en: '1999' } },
+      { name: { uk: 'Келих вогню', en: 'Goblet of Fire' }, value: { uk: '2000', en: '2000' } },
+      { name: { uk: 'Орден Фенікса', en: 'Order of the Phoenix' }, value: { uk: '2003', en: '2003' } },
+    ] },
+  { type: 'static',
+    title: { uk: 'Розстав події за роком навчання Гаррі', en: 'Put the events in order of Harry’s school years' },
+    top: { uk: 'Найраніше', en: 'Earliest' }, bottom: { uk: 'Найпізніше', en: 'Latest' },
+    items: [
+      { name: { uk: 'Пошуки філософського каменя', en: 'The hunt for the Philosopher’s Stone' }, value: { uk: '1 курс', en: 'Year 1' } },
+      { name: { uk: 'Відкриття Таємної кімнати', en: 'The Chamber of Secrets is opened' }, value: { uk: '2 курс', en: 'Year 2' } },
+      { name: { uk: 'Втеча Сіріуса Блека з Азкабану', en: 'Sirius Black escapes from Azkaban' }, value: { uk: '3 курс', en: 'Year 3' } },
+      { name: { uk: 'Турнір трьох чарівників', en: 'The Triwizard Tournament' }, value: { uk: '4 курс', en: 'Year 4' } },
+    ] },
+];

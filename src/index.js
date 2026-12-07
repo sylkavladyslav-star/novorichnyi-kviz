@@ -1,0 +1,450 @@
+// Новорічний квіз — сервер кімнат (Cloudflare Worker + Durable Object)
+import { TIME, STAGES, STAGE1, STAGE1_SPARE, STAGE2, ACTORS, RANK_ROUNDS, RANK_SPARE } from './questions.js';
+
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const AVATARS = 30;
+const GRACE = 1500;            // запас на затримку мережі після кінця таймера
+const FLUSH_MS = 120;          // як часто максимум розсилати оновлення
+const UA = 'novorichnyi-kviz/1.1 (private team quiz on Cloudflare Workers)';
+
+const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const newCode = () => { const b = new Uint8Array(6); crypto.getRandomValues(b); return [...b].map(x => ALPHA[x % ALPHA.length]).join(''); };
+const ACTIVE = ['stage', 'read', 'question', 'reveal', 'sorting'];
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname === '/api/rooms' && req.method === 'POST') {
+      for (let i = 0; i < 6; i++) {
+        const code = newCode(), ownerKey = crypto.randomUUID();
+        const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+        const r = await stub.fetch('https://room/init', { method: 'POST', body: JSON.stringify({ code, ownerKey }) });
+        if (r.ok) return json({ code, ownerKey });
+      }
+      return json({ error: 'busy' }, 503);
+    }
+    const m = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]{6})(\/ws)?$/);
+    if (m) {
+      const stub = env.ROOMS.get(env.ROOMS.idFromName(m[1]));
+      return m[2] ? stub.fetch(req) : stub.fetch('https://room/info');
+    }
+    if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
+    return env.ASSETS.fetch(req);
+  },
+};
+
+export class Room {
+  constructor(ctx, env) {
+    this.ctx = ctx; this.env = env;
+    this.room = null; this.socks = new Map(); this.timer = null; this.dataP = null; this.data = null;
+    this.flushT = null; this.dirty = false;
+  }
+
+  async load() {
+    if (this.room === null) {
+      this.room = (await this.ctx.storage.get('room')) || false;
+      if (this.room && ['sorting', 'question'].includes(this.room.phase)) this.schedule();
+    }
+    return this.room;
+  }
+
+  async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === '/init') {
+      if (await this.load()) return json({ error: 'exists' }, 409);
+      const { code, ownerKey } = await req.json();
+      this.room = { code, ownerKey, ownerPid: null, hostPid: null, phase: 'lobby', players: [], seq: [], si: -1, answers: {}, deadline: 0, dur: 0, reveal: null, sortOrder: [], dataStatus: 'loading' };
+      await this.ctx.storage.put('room', this.room);
+      await this.ctx.storage.setAlarm(Date.now() + 24 * 3600e3);
+      this.loadData();
+      return json({ ok: true });
+    }
+    const room = await this.load();
+    if (!room) return json({ error: 'notfound' }, 404);
+    if (url.pathname === '/info') return json({ phase: room.phase, players: room.players.length });
+    if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'expected websocket' }, 426);
+
+    const [client, server] = Object.values(new WebSocketPair());
+    server.accept();
+    this.socks.set(server, { pid: null });
+    server.addEventListener('message', ev => { let m; try { m = JSON.parse(ev.data); } catch { return; } this.onMsg(server, m); });
+    const drop = () => {
+      const s = this.socks.get(server); this.socks.delete(server);
+      if (s && s.pid && ![...this.socks.values()].some(x => x.pid === s.pid)) {
+        const p = this.player(s.pid); if (p) { p.online = false; this.changed(); }
+      }
+    };
+    server.addEventListener('close', drop); server.addEventListener('error', drop);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async alarm() {
+    if (this.socks.size === 0) { await this.ctx.storage.deleteAll(); this.room = false; }
+    else await this.ctx.storage.setAlarm(Date.now() + 6 * 3600e3);
+  }
+
+  /* ---------- дані з Wikidata / Вікіпедії ---------- */
+  loadData() {
+    if (!this.dataP) {
+      this.dataP = fetchData().then(d => {
+        this.data = d;
+        if (this.room) { const w = Object.keys(d.wiki || {}).length; this.room.dataStatus = d.actors.length >= 8 && w ? 'ready' : (d.actors.length || w ? 'partial' : 'failed'); this.changed(); }
+        return d;
+      }).catch(() => { const d = { actors: [], wiki: {} }; this.data = d; if (this.room) { this.room.dataStatus = 'failed'; this.changed(); } return d; });
+    }
+    return this.dataP;
+  }
+
+  /* ---------- допоміжне ---------- */
+  player(pid) { return this.room && this.room.players.find(p => p.pid === pid); }
+  send(ws, m) { try { ws.send(JSON.stringify(m)); } catch {} }
+  err(ws, code) { this.send(ws, { t: 'error', code }); }
+  gamers() { return this.room.players.filter(p => p.pid !== this.room.hostPid); }
+  canControl(pid) {
+    const r = this.room; if (!pid) return false;
+    if (pid === r.hostPid) return true;
+    const h = this.player(r.hostPid);
+    return pid === r.ownerPid && (!h || !h.online);
+  }
+  smallestTeam() {
+    const used = [...new Set(this.gamers().map(p => p.team).filter(t => t >= 0))];
+    const pool = used.length ? used : [0, 1, 2, 3];
+    const cnt = t => this.gamers().filter(p => p.team === t).length;
+    const min = Math.min(...pool.map(cnt));
+    const c = pool.filter(t => cnt(t) === min);
+    return c[Math.floor(Math.random() * c.length)];
+  }
+
+  /* ---------- повідомлення ---------- */
+  onMsg(ws, m) {
+    const s = this.socks.get(ws); const r = this.room; if (!s || !r) return;
+    switch (m.t) {
+      case 'hello': {
+        const p = m.pid && this.player(m.pid);
+        if (p) { s.pid = p.pid; p.online = true; this.send(ws, { t: 'joined', pid: p.pid }); this.changed(true); }
+        else this.send(ws, { t: 'state', s: this.publicState() });
+        break;
+      }
+      case 'join': {
+        if (s.pid) return;
+        if (r.phase === 'final') return this.err(ws, 'started');
+        const name = String(m.name || '').trim().slice(0, 20);
+        if (!name) return this.err(ws, 'name');
+        const av = Number(m.avatar);
+        if (!Number.isInteger(av) || av < 0 || av >= AVATARS) return this.err(ws, 'avatar');
+        if (r.players.some(p => p.avatar === av)) { this.err(ws, 'taken'); return this.send(ws, { t: 'state', s: this.publicState() }); }
+        if (r.players.length >= AVATARS) return this.err(ws, 'full');
+        const pid = crypto.randomUUID().slice(0, 12);
+        const owner = !!m.ownerKey && m.ownerKey === r.ownerKey && !r.ownerPid;
+        const p = { pid, name, avatar: av, team: -1, score: 0, online: true };
+        if (owner) { r.ownerPid = pid; r.hostPid = pid; }
+        if (r.phase !== 'lobby' && !owner) p.team = this.smallestTeam();
+        r.players.push(p);
+        s.pid = pid; this.send(ws, { t: 'joined', pid }); this.changed(true);
+        break;
+      }
+      case 'leave': {
+        if (!s.pid) return;
+        const pid = s.pid; s.pid = null;
+        if (r.phase === 'lobby') {
+          r.players = r.players.filter(x => x.pid !== pid);
+          if (r.ownerPid === pid) r.ownerPid = r.players[0] ? r.players[0].pid : null;
+          if (r.hostPid === pid) r.hostPid = r.ownerPid;
+        } else { const p = this.player(pid); if (p) p.online = false; }
+        this.changed(true);
+        break;
+      }
+      case 'setHost': {
+        if (s.pid !== r.ownerPid || r.phase !== 'lobby' || !this.player(m.pid)) return;
+        r.hostPid = m.pid; this.changed(true);
+        break;
+      }
+      case 'start': {
+        if (!this.canControl(s.pid) || r.phase !== 'lobby' || !this.gamers().length) return;
+        this.startSorting();
+        break;
+      }
+      case 'next': {
+        if (!this.canControl(s.pid)) return;
+        if (m.si !== undefined && m.si !== r.si) return; // захист від подвійного натискання
+        this.next();
+        break;
+      }
+      case 'reveal': {
+        if (this.canControl(s.pid) && r.phase === 'question' && m.si === r.si) this.doReveal();
+        break;
+      }
+      case 'answer': this.answer(s.pid, m); break;
+      case 'again': {
+        if (this.canControl(s.pid) && r.phase === 'final') this.toLobby();
+        break;
+      }
+    }
+  }
+
+  /* ---------- хід гри ---------- */
+  startSorting() {
+    const r = this.room; const ps = shuffle(this.gamers()); const n = ps.length;
+    const teams = shuffle([0, 1, 2, 3]).slice(0, Math.min(4, n));
+    r.players.forEach(p => { p.team = -1; p.score = 0; });
+    ps.forEach((p, i) => { p.team = teams[i % teams.length]; });
+    r.sortOrder = ps.map(p => p.pid);
+    r.seq = []; r.si = -1; r.answers = {}; r.reveal = null;
+    r.phase = 'sorting';
+    r.dur = Math.min(16000, Math.max(6000, 3000 + 700 * n)); r.deadline = Date.now() + r.dur;
+    this.loadData();
+    this.changed(true); this.schedule();
+  }
+
+  schedule() {
+    clearTimeout(this.timer);
+    const r = this.room; const extra = r.phase === 'question' ? GRACE : 0;
+    this.timer = setTimeout(() => this.onTimer(), Math.max(0, r.deadline - Date.now()) + extra);
+  }
+
+  async onTimer() {
+    const r = this.room; if (!r) return;
+    if (r.phase === 'sorting') {
+      if (!r.seq.length) {
+        const d = await Promise.race([this.loadData(), new Promise(res => setTimeout(() => res(this.data || { actors: [], wiki: {} }), 9000))]);
+        if (this.room.phase !== 'sorting') return;
+        r.seq = buildSequence(d);
+      }
+      this.goTo(0);
+    } else if (r.phase === 'question') this.doReveal();
+  }
+
+  goTo(i) {
+    const r = this.room; clearTimeout(this.timer);
+    if (i >= r.seq.length) { r.phase = 'final'; r.si = r.seq.length; r.deadline = 0; r.dur = 0; r.reveal = null; return this.changed(true); }
+    r.si = i; r.answers = {}; r.reveal = null; r.deadline = 0; r.dur = 0;
+    r.phase = r.seq[i].kind === 'stage' ? 'stage' : 'read';
+    this.changed(true);
+  }
+
+  next() {
+    const r = this.room;
+    if (r.phase === 'stage' || r.phase === 'reveal') this.goTo(r.si + 1);
+    else if (r.phase === 'read') {
+      const q = r.seq[r.si];
+      r.phase = 'question'; r.answers = {}; r.dur = q.time; r.deadline = Date.now() + q.time;
+      this.changed(true); this.schedule();
+    }
+  }
+
+  answer(pid, m) {
+    const r = this.room; if (r.phase !== 'question' || !pid || pid === r.hostPid || m.si !== r.si) return;
+    if (!this.player(pid) || r.answers[pid] !== undefined || Date.now() > r.deadline + GRACE) return;
+    const q = r.seq[r.si];
+    if (q.type === 'choice') {
+      const c = Number(m.choice); if (!(Number.isInteger(c) && c >= 0 && c < q.options.length)) return;
+      r.answers[pid] = c;
+    } else {
+      const ids = q.items.map(x => x.id); const ord = Array.isArray(m.order) ? m.order.map(String) : [];
+      if (ord.length !== ids.length || !ids.every(id => ord.includes(id))) return;
+      r.answers[pid] = ord;
+    }
+    this.changed();
+    const online = this.gamers().filter(p => p.online);
+    if (online.length && online.every(p => r.answers[p.pid] !== undefined)) {
+      clearTimeout(this.timer); this.timer = setTimeout(() => { if (this.room.phase === 'question') this.doReveal(); }, 1200);
+    }
+  }
+
+  doReveal() {
+    const r = this.room; clearTimeout(this.timer);
+    const q = r.seq[r.si]; const gained = {}; const teamGained = [0, 0, 0, 0];
+    for (const p of this.gamers()) {
+      const a = r.answers[p.pid]; let pts = 0;
+      if (q.type === 'choice') { if (a === q.correct) pts = 1; }
+      else if (Array.isArray(a)) a.forEach((id, i) => { if (id === q.correct[i]) pts += 0.5; });
+      p.score += pts; gained[p.pid] = pts; if (p.team >= 0) teamGained[p.team] += pts;
+    }
+    r.reveal = { correct: q.correct, values: q.values || null, fact: q.fact || null, answer: q.answer || null, gained, teamGained, answers: r.answers };
+    r.phase = 'reveal'; r.deadline = 0; r.dur = 0;
+    this.changed(true);
+  }
+
+  toLobby() {
+    const r = this.room; clearTimeout(this.timer);
+    Object.assign(r, { phase: 'lobby', seq: [], si: -1, answers: {}, reveal: null, deadline: 0, dur: 0, sortOrder: [] });
+    r.players.forEach(p => { p.team = -1; p.score = 0; });
+    this.changed(true);
+  }
+
+  /* ---------- стан для клієнтів ---------- */
+  publicState() {
+    const r = this.room; if (!r) return null;
+    const teamScores = [0, 0, 0, 0];
+    this.gamers().forEach(p => { if (p.team >= 0) teamScores[p.team] += p.score; });
+    const item = r.si >= 0 && r.si < r.seq.length ? r.seq[r.si] : null;
+    let card = null;
+    if (item && item.kind === 'stage') card = { kind: 'stage', stage: item.stage, title: item.title, rules: item.rules };
+    else if (item) card = { kind: 'q', type: item.type, stage: item.stage, num: item.num, of: item.of, title: item.title, img: item.img || null, credit: item.credit || null, items: item.items || null, options: item.options || null, top: item.top || null, bottom: item.bottom || null, time: item.time };
+    const assets = r.phase === 'lobby' ? [] : r.seq.flatMap(x => [x.img, ...(x.items || []).map(i => i.img)]).filter(u => u && !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u));
+    return {
+      code: r.code, phase: r.phase, ownerPid: r.ownerPid, hostPid: r.hostPid, dataStatus: r.dataStatus,
+      players: r.players.map(({ pid, name, avatar, team, score, online }) => ({ pid, name, avatar, team, score, online })),
+      teamScores, si: r.si, seqLen: r.seq.length, card,
+      remaining: r.deadline ? Math.max(0, r.deadline - Date.now()) : 0, duration: r.dur || 0,
+      answered: r.phase === 'question' ? Object.keys(r.answers) : [],
+      reveal: r.phase === 'reveal' ? r.reveal : null,
+      sortOrder: r.sortOrder || [], assets,
+    };
+  }
+
+  // Зміни збираються в один пакет (не частіше ніж раз на FLUSH_MS), щоб 30 відповідей не давали 900 повідомлень.
+  changed(urgent) {
+    this.dirty = true;
+    if (urgent) return this.flush();
+    if (!this.flushT) this.flushT = setTimeout(() => this.flush(), FLUSH_MS);
+  }
+  flush() {
+    clearTimeout(this.flushT); this.flushT = null;
+    if (!this.dirty || !this.room) return; this.dirty = false;
+    this.ctx.storage.put('room', this.room);
+    const msg = JSON.stringify({ t: 'state', s: this.publicState() });
+    for (const ws of this.socks.keys()) { try { ws.send(msg); } catch {} }
+  }
+}
+
+/* ---------- збирання питань ---------- */
+function choiceQ(src, extra) {
+  const opts = shuffle(src.o.map((x, i) => ({ x, ok: i === 0 })));
+  return { type: 'choice', title: src.q, options: opts.map(o => o.x), correct: opts.findIndex(o => o.ok), fact: src.fact || null, img: src.media || null, answer: src.answer || null, ...extra };
+}
+function pick4(pool, key) {
+  for (let t = 0; t < 80; t++) {
+    const s = shuffle(pool).slice(0, 4); if (s.length < 4) return null;
+    const vals = s.map(x => x[key]); if (new Set(vals).size < 4) continue;
+    if (key === 'h') { const v = [...vals].sort((a, b) => a - b); if (v.some((x, i) => i && x - v[i - 1] < 2)) continue; }
+    return s;
+  }
+  return null;
+}
+function rankQ(def, d, used) {
+  const credit = { uk: 'Фото: Wikimedia Commons', en: 'Photos: Wikimedia Commons' };
+  if (def.type === 'static') {
+    const ids = def.items.map((_, i) => 'r' + i);
+    const values = {}; def.items.forEach((it, i) => { values[ids[i]] = it.value; });
+    let items = shuffle(def.items.map((it, i) => ({ id: ids[i], name: it.name })));
+    if (items.map(x => x.id).join() === ids.join()) items = items.reverse();
+    return { type: 'rank', title: def.title, top: def.top, bottom: def.bottom, items, correct: ids, values, img: def.media || null, answer: def.answer || null };
+  }
+  const H = def.metric === 'height'; const key = H ? 'h' : 'birth';
+  const pool = d.actors.filter(a => a[key]);
+  const s = pick4(pool.filter(a => !used.has(a.id)), key) || pick4(pool, key);
+  if (!s) return null;
+  s.forEach(a => used.add(a.id));
+  const correct = [...s].sort((a, b) => H ? b.h - a.h : (a.birth < b.birth ? -1 : 1)).map(a => a.id);
+  const values = {}; s.forEach(a => { values[a.id] = H ? { uk: a.h + ' см', en: a.h + ' cm' } : { uk: a.birth.slice(0, 4) + ' р. н.', en: 'born ' + a.birth.slice(0, 4) }; });
+  let items = shuffle(s); if (items.map(a => a.id).join() === correct.join()) items = items.reverse();
+  return {
+    type: 'rank', credit, correct, values, img: def.media || null, answer: def.answer || null,
+    title: H ? { uk: 'Розстав акторів за зростом', en: 'Rank the actors by height' } : { uk: 'Розстав акторів за віком', en: 'Rank the actors by age' },
+    top: H ? { uk: 'Найвищий', en: 'Tallest' } : { uk: 'Найстарший', en: 'Oldest' },
+    bottom: H ? { uk: 'Найнижчий', en: 'Shortest' } : { uk: 'Наймолодший', en: 'Youngest' },
+    items: items.map(a => ({ id: a.id, name: a.name, actor: a.actor, img: a.img })),
+  };
+}
+function buildSequence(d) {
+  const stage = n => ({ kind: 'stage', stage: n, title: STAGES[n - 1].title, rules: STAGES[n - 1].rules });
+  const seq = [];
+  const s1 = STAGE1.map(src => {
+    if (!src.wiki || src.media) return choiceQ(src, {});
+    const img = d.wiki && d.wiki[src.wiki];
+    return img ? choiceQ(src, { img, credit: { uk: 'Фото: Вікіпедія', en: 'Photo: Wikipedia' } }) : choiceQ(STAGE1_SPARE, {});
+  });
+  const s2 = STAGE2.map(src => choiceQ(src, {}));
+  const used = new Set();
+  let spare = 0;
+  const s3 = RANK_ROUNDS.map(def => rankQ(def, d, used) || rankQ(RANK_SPARE[spare++ % RANK_SPARE.length], d, used));
+  [[1, s1, TIME.quiz], [2, s2, TIME.next], [3, s3, TIME.rank]].forEach(([n, qs, time]) => {
+    seq.push(stage(n));
+    qs.forEach((q, i) => seq.push({ kind: 'q', stage: n, num: i + 1, of: qs.length, time, ...q }));
+  });
+  return seq;
+}
+
+/* ---------- завантаження фото й даних ---------- */
+async function fetchData() {
+  const wikiTitles = STAGE1.filter(q => q.wiki).map(q => q.wiki);
+  const [actors, wiki] = await Promise.all([fetchActors().catch(() => []), fetchWiki(wikiTitles).catch(() => ({}))]);
+  return { actors, wiki };
+}
+
+async function fetchActors() {
+  let by = null;
+  try { by = await actorsSparql(); } catch {}
+  if (!by || Object.keys(by).length < 4) { try { by = await actorsApi(); } catch {} }
+  if (!by) return [];
+  return ACTORS.map((a, i) => {
+    const e = by[a.en]; if (!e || !e.img) return null;
+    const h = e.h && e.h > 120 && e.h < 230 ? e.h : null;
+    return { id: 'a' + i, name: a.name, actor: a.actor, h, birth: e.birth || null, img: e.img };
+  }).filter(Boolean);
+}
+
+async function actorsSparql() {
+  const values = ACTORS.map(a => `"${a.en}"@en`).join(' ');
+  const q = `SELECT ?item ?name ?h ?birth ?img WHERE {
+    VALUES ?name { ${values} }
+    ?item rdfs:label ?name ; wdt:P31 wd:Q5 .
+    FILTER EXISTS { ?item wdt:P106 ?o . VALUES ?o { wd:Q33999 wd:Q10800557 wd:Q10798782 wd:Q2259451 } }
+    OPTIONAL { ?item p:P2048/psn:P2048/wikibase:quantityAmount ?h }
+    OPTIONAL { ?item wdt:P569 ?birth }
+    OPTIONAL { ?item wdt:P18 ?img }
+  }`;
+  const res = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), {
+    headers: { Accept: 'application/sparql-results+json', 'User-Agent': UA }, signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error('sparql ' + res.status);
+  const j = await res.json(); const tmp = {};
+  for (const b of j.results.bindings) {
+    const e = (tmp[b.name.value] ||= { items: new Set(), h: null, birth: null, img: null });
+    e.items.add(b.item.value);
+    if (b.h && e.h == null) e.h = Math.round(parseFloat(b.h.value) * 100);
+    if (b.birth && !e.birth) e.birth = b.birth.value.slice(0, 10);
+    if (b.img && !e.img) e.img = b.img.value.replace(/^http:/, 'https:') + '?width=360';
+  }
+  const by = {}; for (const [n, e] of Object.entries(tmp)) if (e.items.size === 1) by[n] = e;
+  return by;
+}
+
+// Запасний шлях через звичайний API Wikidata, якщо SPARQL недоступний.
+async function actorsApi() {
+  const W = 'https://www.wikidata.org/w/api.php?format=json&origin=*&';
+  const ids = {};
+  await Promise.all(ACTORS.map(async a => {
+    try {
+      const r = await fetch(W + 'action=wbsearchentities&type=item&language=en&limit=1&search=' + encodeURIComponent(a.en), { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(6000) });
+      const j = await r.json(); if (j.search && j.search[0]) ids[a.en] = j.search[0].id;
+    } catch {}
+  }));
+  const list = Object.values(ids); if (!list.length) return null;
+  const r = await fetch(W + 'action=wbgetentities&props=claims&ids=' + list.join('|'), { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(8000) });
+  const j = await r.json(); const by = {};
+  for (const [name, id] of Object.entries(ids)) {
+    const c = j.entities && j.entities[id] && j.entities[id].claims; if (!c) continue;
+    const v = p => c[p] && c[p][0] && c[p][0].mainsnak && c[p][0].mainsnak.datavalue && c[p][0].mainsnak.datavalue.value;
+    const hv = v('P2048'); let h = null;
+    if (hv && hv.amount) { const amt = parseFloat(hv.amount); h = /Q11573$/.test(hv.unit) ? Math.round(amt * 100) : /Q174728$/.test(hv.unit) ? Math.round(amt) : null; }
+    const bv = v('P569'); const iv = v('P18');
+    by[name] = { h, birth: bv && bv.time ? bv.time.slice(1, 11) : null, img: iv ? 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(iv) + '?width=360' : null };
+  }
+  return by;
+}
+
+async function fetchWiki(titles) {
+  const out = {};
+  await Promise.all(titles.map(async t => {
+    try {
+      const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(t), { headers: { Accept: 'application/json', 'User-Agent': UA }, signal: AbortSignal.timeout(6000) });
+      if (!r.ok) return;
+      const j = await r.json(); const src = j.thumbnail && j.thumbnail.source;
+      if (src) out[t] = src.replace(/\/\d+px-/, '/640px-');
+    } catch {}
+  }));
+  return out;
+}
