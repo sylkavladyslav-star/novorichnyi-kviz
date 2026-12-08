@@ -10,6 +10,14 @@ const UA = 'novorichnyi-kviz/1.1 (private team quiz on Cloudflare Workers)';
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// Перемішує картки так, щоб на своєму місці стояла щонайбільше одна (і ніколи не весь правильний порядок)
+const mixRank = (items, correct) => {
+  for (let t = 0; t < 80; t++) {
+    const m = shuffle(items); const same = m.filter((x, i) => x.id === correct[i]).length;
+    if (same <= 1) return m;
+  }
+  return items.slice(1).concat(items[0]);
+};
 const newCode = () => { const b = new Uint8Array(6); crypto.getRandomValues(b); return [...b].map(x => ALPHA[x % ALPHA.length]).join(''); };
 const ACTIVE = ['stage', 'read', 'question', 'reveal', 'sorting'];
 
@@ -346,7 +354,7 @@ export class Room {
       remaining: r.paused ? (r.pauseLeft || 0) : (r.deadline ? Math.max(0, r.deadline - Date.now()) : 0), duration: r.dur || 0, paused: !!r.paused,
       answered: r.phase === 'question' ? Object.keys(r.answers) : [],
       reveal: r.phase === 'reveal' ? r.reveal : null,
-      sortOrder: r.sortOrder || [], assets, sortElapsed: r.phase === 'sorting' && r.sortAt ? Date.now() - r.sortAt : 0,
+      sortOrder: r.sortOrder || [], assets, stageGain: r.stageGain || {}, sortElapsed: r.phase === 'sorting' && r.sortAt ? Date.now() - r.sortAt : 0,
     };
   }
 
@@ -386,24 +394,38 @@ function rankQ(def, d, used) {
   if (def.type === 'static') {
     const ids = def.items.map((_, i) => 'r' + i);
     const values = {}; def.items.forEach((it, i) => { values[ids[i]] = it.value; });
-    let items = shuffle(def.items.map((it, i) => ({ id: ids[i], name: it.name })));
-    if (items.map(x => x.id).join() === ids.join()) items = items.reverse();
+    const items = mixRank(def.items.map((it, i) => ({ id: ids[i], name: it.name })), ids);
     return { type: 'rank', title: def.title, top: def.top, bottom: def.bottom, items, correct: ids, values, img: def.media || null, answer: def.answer || null };
   }
   const H = def.metric === 'height'; const key = H ? 'h' : 'birth';
-  const pool = d.actors.filter(a => a[key]);
-  const s = pick4(pool.filter(a => !used.has(a.id)), key) || pick4(pool, key);
+  const byEn = n => d.actors.find(a => ACTORS[+a.id.slice(1)] && ACTORS[+a.id.slice(1)].en === n);
+  let pool = d.actors.filter(a => a[key] && !(def.exclude || []).some(n => byEn(n) === a));
+  let s = null;
+  if (def.fixed) { const f = def.fixed.map(byEn); if (f.every(a => a && a[key]) && new Set(f.map(a => a[key])).size === 4) s = f; }
+  if (!s && def.include) {
+    const must = def.include.map(byEn).filter(a => a && a[key]);
+    for (let t = 0; t < 80 && !s; t++) {
+      const rest = shuffle(pool.filter(a => !must.includes(a) && !used.has(a.id))).slice(0, 4 - must.length);
+      const c = [...must, ...rest]; if (c.length < 4) break;
+      const v = c.map(a => a[key]).sort(); if (new Set(v).size < 4) continue;
+      if (H) { const n = [...v].sort((a, b) => a - b); if (n.some((x, i) => i && x - n[i - 1] < 2)) continue; }
+      s = c;
+    }
+  }
+  if (!s) s = pick4(pool.filter(a => !used.has(a.id)), key) || pick4(pool, key);
   if (!s) return null;
   s.forEach(a => used.add(a.id));
-  const correct = [...s].sort((a, b) => H ? b.h - a.h : (a.birth < b.birth ? -1 : 1)).map(a => a.id);
+  const asc = def.order === 'shortFirst' || def.order === 'youngFirst';
+  // зріст: за замовчуванням найвищий згори; вік: за замовчуванням найстарший згори
+  const correct = [...s].sort((a, b) => H ? (asc ? a.h - b.h : b.h - a.h) : (asc ? (a.birth < b.birth ? 1 : -1) : (a.birth < b.birth ? -1 : 1))).map(a => a.id);
   const values = {}; s.forEach(a => { values[a.id] = H ? { uk: a.h + ' см', en: a.h + ' cm' } : { uk: a.birth.slice(0, 4) + ' р. н.', en: 'born ' + a.birth.slice(0, 4) }; });
   let items = shuffle(s); if (items.map(a => a.id).join() === correct.join()) items = items.reverse();
   return {
     type: 'rank', credit, correct, values, img: def.media || null, answer: def.answer || null,
     title: H ? { uk: 'Розстав акторів за зростом', en: 'Rank the actors by height' } : { uk: 'Розстав акторів за віком', en: 'Rank the actors by age' },
-    top: H ? { uk: 'Найвищий', en: 'Tallest' } : { uk: 'Найстарший', en: 'Oldest' },
-    bottom: H ? { uk: 'Найнижчий', en: 'Shortest' } : { uk: 'Наймолодший', en: 'Youngest' },
-    items: items.map(a => ({ id: a.id, name: a.name, actor: a.actor, img: a.img })),
+    top: H ? (asc ? { uk: 'Найнижчий', en: 'Shortest' } : { uk: 'Найвищий', en: 'Tallest' }) : (asc ? { uk: 'Наймолодший', en: 'Youngest' } : { uk: 'Найстарший', en: 'Oldest' }),
+    bottom: H ? (asc ? { uk: 'Найвищий', en: 'Tallest' } : { uk: 'Найнижчий', en: 'Shortest' }) : (asc ? { uk: 'Найстарший', en: 'Oldest' } : { uk: 'Наймолодший', en: 'Youngest' }),
+    items: mixRank(s, correct).map(a => ({ id: a.id, name: a.name, actor: a.actor, img: a.img })),
   };
 }
 function buildSequence(d) {

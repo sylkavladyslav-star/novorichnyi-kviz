@@ -41,7 +41,8 @@ button.primary{background:linear-gradient(180deg,#F1D99A,#C99A4E);color:#141006;
 .prev{aspect-ratio:16/9;max-width:320px;width:100%;border-radius:10px;background:#04060E center/cover no-repeat;border:1px solid var(--soft);display:grid;place-items:center;color:var(--muted);font-size:12px;overflow:hidden}
 .prev img{width:100%;height:100%;object-fit:cover}
 .yt{display:none;gap:6px;flex-wrap:wrap}
-.yt.open{display:flex}
+.yt.open,.splitbox.open{display:flex}
+.splitbox{display:none;gap:6px;flex-wrap:wrap;margin-top:8px}
 .yt input{flex:1;min-width:160px}.yt input.n{flex:0 0 86px}
 .ovl{position:fixed;inset:0;z-index:10;background:rgba(3,4,10,.9);display:none;padding:16px;overflow:auto}
 .ovl.open{display:block}
@@ -114,21 +115,21 @@ const FILMS=[
 ];
 // f — номер фільму (0–7); q/a — що варто показати до питання й до відповіді; s — пошук на YouTube.
 const SLOTS=[
-  {k:'1-01',t:'З якої платформи вирушає Гоґвортс-експрес?',f:0,a:'Гаррі з візком проходить крізь стіну на платформу 9¾',s:'Harry Potter Platform 9 3/4 scene'},
-  {k:'1-02',t:'Як звати сову Гаррі?',f:0,a:'Біла сова в клітці або в польоті',s:'Harry Potter Hedwig scene'},
-  {k:'1-03',t:'Хто такий Добі?',f:1,a:'Домовий ельф у кімнаті Гаррі',s:'Harry Potter Dobby first appearance'},
-  {k:'1-04',t:'Що робить заклинання «Люмос»?',f:2,a:'Світло на кінці палички в темряві',s:'Harry Potter Lumos scene'},
-  {k:'1-05',t:'Яке заклинання змушує предмети левітувати?',f:0,a:'Урок, на якому злітає перо',s:'Harry Potter Wingardium Leviosa scene'},
-  {k:'1-06',t:'Що має впіймати ловець у квідичі?',f:0,a:'Золотий снич крупним планом або ловець ловить снич',s:'Harry Potter first quidditch match snitch'},
-  {k:'1-07',t:'Якої форми патронус Гаррі?',f:2,a:'Срібний олень біля озера',s:'Harry Potter stag patronus lake scene'},
-  {k:'1-08',t:'Скільки гравців у команді з квідичу?',f:0,a:'Команда на мітлах над полем',s:'Harry Potter quidditch match scene'},
-  {k:'1-09',t:'Що Рон щороку отримує на Різдво від мами?',f:0,a:'Різдвяний ранок і в’язаний светр з літерою',s:'Harry Potter Christmas morning sweater'},
-  {k:'1-10',t:'Що це за місце? (фото до питання береться з Вікіпедії)',f:1,a:'Потяг або летючий автомобіль над віадуком',s:'Harry Potter flying car viaduct'},
-  {k:'2-1',t:'Келих вогню викидає четвертий папірець. Чиє там ім’я?',f:3,q:'Келих із синім полум’ям посеред Великої зали',a:'Ім’я Гаррі зачитують перед усією залою',s:'Harry Potter Goblet of Fire fourth champion'},
-  {k:'2-2',t:'На бенкет до Гелловіну вбігає Квірел. Що він повідомляє?',f:0,q:'Бенкет на Гелловін із гарбузами під стелею',a:'Троль у коридорі чи туалеті',s:'Harry Potter troll in the dungeon'},
-  {k:'2-3',t:'Гаррі й Рон не можуть пройти на платформу 9¾. Що вони роблять?',f:1,q:'Хлопці з візками врізаються в бар’єр',a:'Летючий автомобіль над потягом',s:'Harry Potter flying car Hogwarts Express'},
-  {k:'2-4',t:'Гаррі в зоопарку розмовляє з удавом. Що далі?',f:0,q:'Гаррі біля скла вольєра з удавом',a:'Скло зникло, змія повзе на волю',s:'Harry Potter zoo snake scene'},
-  {k:'2-5',t:'Тітка Мардж ображає батьків Гаррі. Що стається?',f:2,q:'Тітка Мардж за столом',a:'Тітка Мардж роздувається й злітає',s:'Harry Potter Aunt Marge inflates'},
+  {k:'1-01',t:'З якої платформи вирушає Гоґвортс-експрес?',f:0,a:'Вокзал і платформа 9¾',s:'Harry Potter Platform 9 3/4 scene'},
+  {k:'1-02',t:'Що робить заклинання «Люмос»?',f:2,a:'Світло на кінці палички',s:'Harry Potter Lumos scene'},
+  {k:'1-03',t:'Яке заклинання змушує предмети левітувати?',f:0,a:'Урок, на якому злітає перо',s:'Harry Potter Wingardium Leviosa scene'},
+  {k:'1-04',t:'Як звати сову Гаррі?',f:0,a:'Біла сова',s:'Harry Potter Hedwig scene'},
+  {k:'1-05',t:'Що Рон щороку отримує на Різдво від мами?',f:0,a:'Светр із літерою',s:'Harry Potter Christmas morning sweater'},
+  {k:'1-06',t:'На якій позиції Рон грав у квідич?',f:5,a:'Рон біля кілець',s:'Harry Potter Ron Keeper quidditch'},
+  {k:'1-07',t:'Хто такий Добі?',f:1,a:'Домовий ельф',s:'Harry Potter Dobby first appearance'},
+  {k:'1-08',t:'Скільки гравців у команді з квідичу?',f:0,a:'Команда на мітлах',s:'Harry Potter quidditch match scene'},
+  {k:'1-09',t:'Якої форми патронус Гаррі?',f:2,a:'Срібний олень',s:'Harry Potter stag patronus lake scene'},
+  {k:'1-10',t:'Вхід до якого місця знімали на ринку Леденголл?',f:0,a:'«Дірявий казан»',s:'Harry Potter Leaky Cauldron scene'},
+  {k:'2-1',t:'Летючий автомобіль врізається у Войовничу вербу',f:1,q:'Сцена: машина летить і врізається у вербу',a:'Продовження: машина викидає хлопців і їде в ліс',s:'Harry Potter Chamber of Secrets Whomping Willow car scene'},
+  {k:'2-2',t:'Локарт випускає корнуольських піксі',f:1,q:'Сцена: Локарт відкриває клітку',a:'Продовження: Невіл висить на люстрі',s:'Harry Potter Cornish pixies scene'},
+  {k:'2-3',t:'Невіл і богарт-Снейп',f:2,q:'Сцена: із шафи виходить Снейп',a:'Продовження: Снейп в одязі бабусі Невіла',s:'Harry Potter Riddikulus Neville boggart Snape scene'},
+  {k:'2-4',t:'Чарівні шахи: Рон жертвує собою',f:0,q:'Сцена: Рон робить хід конем',a:'Продовження: королева б’є коня, Гаррі ставить мат',s:'Harry Potter wizard chess scene'},
+  {k:'2-5',t:'Перше завдання: Гаррі й рогохвіст',f:3,q:'Сцена: Гаррі злітає на мітлі',a:'Продовження: дракон зриває ланцюг і женеться за Гаррі',s:'Harry Potter first task dragon chase scene'},
   {k:'3-1',t:'Розстав події першого року за порядком',f:0,a:'Церемонія розподілу у Великій залі',s:'Harry Potter sorting ceremony scene'},
   {k:'3-2',t:'Розстав акторів за віком',f:7,a:'Спільний кадр головних героїв',s:'Harry Potter cast reunion'},
   {k:'3-3',t:'Розстав акторів за зростом',f:0,a:'Кадр, де видно різницю у зрості (наприклад, Геґрід поруч з учнями)',s:'Harry Potter Hagrid meets Harry'},
@@ -137,6 +138,7 @@ const SLOTS=[
 const LS='kviz-picker';let st={};try{st=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}
 st.sel=st.sel||{};
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}render();};
+const st2=(k,q,a)=>{st.sel[k]={q,a};save()};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- TMDB ---------- */
@@ -210,15 +212,20 @@ function render(){
       '<div class="row"><button type="button" data-act="tmdb">Кадри з фільму</button><button type="button" data-act="yt">YouTube</button><a class="btn" href="https://www.youtube.com/results?search_query='+encodeURIComponent(slot.s)+'" target="_blank" rel="noopener">Шукати уривок</a><button type="button" data-act="url">Своє фото</button>'+(v?'<button type="button" data-act="clear">Прибрати</button>':'')+'</div>'+
       '<div class="yt"><input placeholder="Посилання на YouTube" data-f="u"><input class="n" placeholder="старт, с" inputmode="numeric" data-f="s"><input class="n" placeholder="кінець, с" inputmode="numeric" data-f="e"><button type="button" data-act="ytok">Додати</button></div></div>';
     }).join('');
-    el.innerHTML='<span class="key">'+slot.k+' · '+esc(FILMS[slot.f][2])+'</span><h3>'+esc(slot.t)+'</h3><div class="parts">'+parts+'</div>';
+    el.innerHTML='<span class="key">'+slot.k+' · '+esc(FILMS[slot.f][2])+'</span><h3>'+esc(slot.t)+'</h3>'+(slot.q?'<div class="row"><button type="button" data-act="split" class="primary">Сцена одним відео: де зупинити</button></div><div class="yt splitbox"><input placeholder="Посилання на YouTube" data-f="u"><input class="n" placeholder="старт, с" inputmode="numeric" data-f="s"><input class="n" placeholder="зупинити на, с" inputmode="numeric" data-f="c"><input class="n" placeholder="кінець, с" inputmode="numeric" data-f="e"><button type="button" data-act="splitok">Додати</button><span class="want" style="flex-basis:100%">До питання відео грає від старту до зупинки, у відповіді — від зупинки до кінця.</span></div>':'')+'<div class="parts">'+parts+'</div>';
     el.addEventListener('click',e=>{
-      const b=e.target.closest('[data-act]');if(!b)return;const part=b.closest('.part').dataset.p;const pe=b.closest('.part');
+      const b=e.target.closest('[data-act]');if(!b)return;const pe=b.closest('.part');const part=pe?pe.dataset.p:null;
       const set=v=>{st.sel[slot.k]=st.sel[slot.k]||{};if(v)st.sel[slot.k][part]=v;else delete st.sel[slot.k][part];save()};
       if(b.dataset.act==='tmdb')openGallery(slot,part);
       if(b.dataset.act==='yt'){pe.querySelector('.yt').classList.toggle('open');pe.querySelector('[data-f="u"]').focus()}
       if(b.dataset.act==='ytok'){const v=parseYT(pe.querySelector('[data-f="u"]').value,pe.querySelector('[data-f="s"]').value,pe.querySelector('[data-f="e"]').value);if(!v){pe.querySelector('[data-f="u"]').style.borderColor='#F2A9A0';return}set(v)}
       if(b.dataset.act==='url'){const v=prompt('Посилання на фото або назва файлу в public/media (наприклад media/'+slot.k+'.jpg)');if(v&&v.trim())set(v.trim())}
       if(b.dataset.act==='clear')set(null);
+      if(b.dataset.act==='split'){const box=el.querySelector('.splitbox');box.classList.toggle('open');box.querySelector('[data-f="u"]').focus()}
+      if(b.dataset.act==='splitok'){const box=el.querySelector('.splitbox');const g=n=>box.querySelector('[data-f="'+n+'"]').value.trim();
+        const id=(parseYT(g('u'))||'').replace(/^yt:/,'').split('@')[0];const st=parseInt(g('s')||'0'),cut=parseInt(g('c')),en=g('e')?parseInt(g('e')):null;
+        if(!id||isNaN(cut)||cut<=st){box.querySelector('[data-f="c"]').style.borderColor='#F2A9A0';return}
+        st2(slot.k,'yt:'+id+'@'+st+'-'+cut,'yt:'+id+'@'+cut+(en&&en>cut?'-'+en:''))}
     });
     root.appendChild(el);
   });
