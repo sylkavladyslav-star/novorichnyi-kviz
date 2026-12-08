@@ -279,7 +279,7 @@ export class Room {
     if (r.phase === 'read') {
       r.dur = this.autoDelay(r.seq[i]);
       // сцена етапу 2: відлік починається лише тоді, коли відео справді заграло на екрані ведучого
-      if (r.seq[i].stage === 2 && /^yt:/.test(r.seq[i].img || '')) { r.waitVideo = true; r.deadline = 0; }
+      if (r.seq[i].scene && /^yt:/.test(r.seq[i].img || '')) { r.waitVideo = true; r.deadline = 0; }
       else r.deadline = Date.now() + r.dur;
     }
     this.changed(true);
@@ -313,9 +313,9 @@ export class Room {
   // Скільки чекати, перш ніж відлік запуститься сам: відео етапу 2 — поки триває сцена, бліц — 2 с, решта — 7 с
   autoDelay(q) {
     const m = /^yt:[\w-]+@(\d+)-(\d+)$/.exec(q.img || '');
-    if (q.stage === 2 && m) return (Number(m[2]) - Number(m[1])) * 1000 + 1500;
-    if (q.stage === 6) return 2000;
-    return 7000;
+    if (q.scene && m) return (Number(m[2]) - Number(m[1])) * 1000 + 5000; // уся сцена + 5 с, щоб ведучий встиг натиснути «Далі»
+    if (q.blitz) return 2000;
+    return 5000;
   }
 
   answer(pid, m) {
@@ -390,7 +390,7 @@ export class Room {
     let card = null;
     if (item && item.kind === 'stage') card = { kind: 'stage', stage: item.stage, title: item.title, rules: item.rules };
     else if (item && item.kind === 'result') card = { kind: 'result', stage: item.stage, title: item.title, gains: (r.stageGain && r.stageGain[item.stage]) || [0, 0, 0, 0], last: r.si >= r.seq.length - 1 };
-    else if (item) card = { kind: 'q', type: item.type, stage: item.stage, num: item.num, of: item.of, title: item.title, img: item.img || null, credit: item.credit || null, items: item.items || null, options: item.options || null, top: item.top || null, bottom: item.bottom || null, time: item.time };
+    else if (item) card = { kind: 'q', type: item.type, stage: item.stage, num: item.num, of: item.of, title: item.title, img: item.img || null, credit: item.credit || null, items: item.items || null, options: item.options || null, top: item.top || null, bottom: item.bottom || null, time: item.time, scene: !!item.scene, qk: item.qk || null };
     const assets = r.phase === 'lobby' ? [] : r.seq.flatMap(x => [x.img, ...(x.items || []).map(i => i.img)]).filter(u => u && !u.startsWith('yt:') && !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u));
     return {
       code: r.code, phase: r.phase, ownerPid: r.ownerPid, hostPid: r.hostPid, dataStatus: r.dataStatus,
@@ -479,7 +479,7 @@ function computeAwards(players) {
   const S = p => p.st || { c: 0, ft: 0, fn: 0, best: 0, late: 0, first: 0, s: {} };
   const teamMax = {}; players.forEach(p => { teamMax[p.team] = Math.max(teamMax[p.team] || 0, p.score); });
   const metric = {
-    eye: p => S(p).c,
+    eye: p => S(p).s[6] || 0,
     snitch: p => S(p).fn >= 3 ? 1e6 - S(p).ft / S(p).fn : 0,
     spells: p => S(p).s[1] || 0,
     seer: p => S(p).s[2] || 0,
@@ -520,16 +520,19 @@ function buildSequence(d) {
     return img ? choiceQ(src, { img, credit: { uk: 'Фото: Вікіпедія', en: 'Photo: Wikipedia' } }) : choiceQ(STAGE1_SPARE, {});
   });
   // етап 2: «що далі?» і питання на уважність, перемішані; питання на уважність без відео пропускаємо
-  const s2 = shuffle(STAGE2.map((src, i) => ({ src, mk: '2-' + (i + 1) }))
-    .filter(x => !x.src.detail || (MEDIA && MEDIA[x.mk] && MEDIA[x.mk].q))
-    .map(x => choiceQ(x.src, { mk: x.mk, qk: x.src.detail ? 'detail' : 'next' })));
+  // етап 2 — «що далі?»; питання на уважність — окремим етапом після «Правда чи міф?» (без відео пропускаються)
+  const all2 = STAGE2.map((src, i) => ({ src, mk: '2-' + (i + 1) }));
+  const s2 = all2.filter(x => !x.src.detail).map(x => choiceQ(x.src, { mk: x.mk, qk: 'next', scene: true }));
+  let att = all2.filter(x => x.src.detail && MEDIA && MEDIA[x.mk] && MEDIA[x.mk].q);
+  for (let t = 0; t < 50; t++) { const c = shuffle(att); if (c.every((x, i) => !i || MEDIA[x.mk].q !== MEDIA[c[i - 1].mk].q)) { att = c; break; } if (t === 49) att = c; }
+  const sAtt = att.map(x => choiceQ(x.src, { mk: x.mk, qk: 'detail', scene: true }));
   const used = new Set();
   let spare = 0;
   const s3 = RANK_ROUNDS.map(def => rankQ(def, d, used) || rankQ(RANK_SPARE[spare++ % RANK_SPARE.length], d, used));
   const s4 = STAGE4.map(src => choiceQ(src, {}));
   const s5 = STAGE5.map(src => choiceQ(src, {}));
-  const s6 = STAGE6.map(src => choiceQ(src, {}));
-  [[1, s1, TIME.quiz], [2, s2, TIME.next], [3, s3, TIME.rank], [4, s4, TIME.quiz], [5, s5, TIME.tf], [6, s6, TIME.blitz]].forEach(([n, qs, time]) => {
+  const s6 = STAGE6.map(src => choiceQ(src, { blitz: true }));
+  [[1, s1, TIME.quiz], [2, s2, TIME.next], [3, s3, TIME.rank], [4, s4, TIME.quiz], [5, s5, TIME.tf], [6, sAtt, TIME.next], [7, s6, TIME.blitz]].forEach(([n, qs, time]) => {
     seq.push(stage(n));
     qs.forEach((q, i) => {
       const key = q.mk || (n + '-' + (n === 1 ? String(i + 1).padStart(2, '0') : String(i + 1)));
