@@ -45,7 +45,7 @@ export class Room {
   async load() {
     if (this.room === null) {
       this.room = (await this.ctx.storage.get('room')) || false;
-      if (this.room && ['sorting', 'question'].includes(this.room.phase)) this.schedule();
+      if (this.room && !this.room.paused && ['sorting', 'question'].includes(this.room.phase)) this.schedule();
     }
     return this.room;
   }
@@ -90,7 +90,7 @@ export class Room {
     if (!this.dataP) {
       this.dataP = fetchData().then(d => {
         this.data = d;
-        if (this.room) { const w = Object.keys(d.wiki || {}).length; this.room.dataStatus = d.actors.length >= 8 && w ? 'ready' : (d.actors.length || w ? 'partial' : 'failed'); this.changed(); }
+        if (this.room) { this.room.dataStatus = d.actors.length >= 8 ? 'ready' : (d.actors.length ? 'partial' : 'failed'); this.changed(); }
         return d;
       }).catch(() => { const d = { actors: [], wiki: {} }; this.data = d; if (this.room) { this.room.dataStatus = 'failed'; this.changed(); } return d; });
     }
@@ -132,6 +132,7 @@ export class Room {
         if (r.phase === 'final') return this.err(ws, 'started');
         const name = String(m.name || '').trim().slice(0, 20);
         if (!name) return this.err(ws, 'name');
+        if (r.players.some(p => p.name.toLowerCase() === name.toLowerCase())) return this.err(ws, 'nameTaken');
         const av = Number(m.avatar);
         if (!Number.isInteger(av) || av < 0 || av >= AVATARS) return this.err(ws, 'avatar');
         if (r.players.some(p => p.avatar === av)) { this.err(ws, 'taken'); return this.send(ws, { t: 'state', s: this.publicState() }); }
@@ -167,13 +168,33 @@ export class Room {
         break;
       }
       case 'next': {
-        if (!this.canControl(s.pid)) return;
+        if (!this.canControl(s.pid) || r.paused) return;
         if (m.si !== undefined && m.si !== r.si) return; // захист від подвійного натискання
         this.next();
         break;
       }
       case 'reveal': {
-        if (this.canControl(s.pid) && r.phase === 'question' && m.si === r.si) this.doReveal();
+        if (this.canControl(s.pid) && !r.paused && r.phase === 'question' && m.si === r.si) this.doReveal();
+        break;
+      }
+      case 'pause': {
+        if (!this.canControl(s.pid) || r.paused || r.phase === 'lobby' || r.phase === 'final') return;
+        r.paused = true;
+        if (r.deadline) { r.pauseLeft = Math.max(0, r.deadline - Date.now()); r.deadline = 0; clearTimeout(this.timer); }
+        else r.pauseLeft = null;
+        this.changed(true);
+        break;
+      }
+      case 'resume': {
+        if (!this.canControl(s.pid) || !r.paused) return;
+        r.paused = false;
+        if (r.pauseLeft != null) { r.deadline = Date.now() + r.pauseLeft; r.pauseLeft = null; this.schedule(); }
+        this.changed(true);
+        break;
+      }
+      case 'disband': {
+        if (!this.canControl(s.pid) && s.pid !== r.ownerPid) return;
+        this.disband();
         break;
       }
       case 'answer': this.answer(s.pid, m); break;
@@ -235,7 +256,7 @@ export class Room {
   }
 
   answer(pid, m) {
-    const r = this.room; if (r.phase !== 'question' || !pid || pid === r.hostPid || m.si !== r.si) return;
+    const r = this.room; if (r.phase !== 'question' || r.paused || !pid || pid === r.hostPid || m.si !== r.si) return;
     if (!this.player(pid) || r.answers[pid] !== undefined || Date.now() > r.deadline + GRACE) return;
     const q = r.seq[r.si];
     if (q.type === 'choice') {
@@ -249,7 +270,7 @@ export class Room {
     this.changed();
     const online = this.gamers().filter(p => p.online);
     if (online.length && online.every(p => r.answers[p.pid] !== undefined)) {
-      clearTimeout(this.timer); this.timer = setTimeout(() => { if (this.room.phase === 'question') this.doReveal(); }, 1200);
+      clearTimeout(this.timer); this.timer = setTimeout(() => { if (this.room && this.room.phase === 'question' && !this.room.paused) this.doReveal(); }, 1200);
     }
   }
 
@@ -267,9 +288,17 @@ export class Room {
     this.changed(true);
   }
 
+  async disband() {
+    clearTimeout(this.timer); clearTimeout(this.flushT);
+    const msg = JSON.stringify({ t: 'closed' });
+    for (const ws of this.socks.keys()) { try { ws.send(msg); ws.close(1000, 'closed'); } catch {} }
+    this.socks.clear(); this.room = false;
+    await this.ctx.storage.deleteAll();
+  }
+
   toLobby() {
     const r = this.room; clearTimeout(this.timer);
-    Object.assign(r, { phase: 'lobby', seq: [], si: -1, answers: {}, reveal: null, deadline: 0, dur: 0, sortOrder: [] });
+    Object.assign(r, { phase: 'lobby', seq: [], si: -1, answers: {}, reveal: null, deadline: 0, dur: 0, sortOrder: [], paused: false, pauseLeft: null });
     r.players.forEach(p => { p.team = -1; p.score = 0; });
     this.changed(true);
   }
@@ -288,7 +317,7 @@ export class Room {
       code: r.code, phase: r.phase, ownerPid: r.ownerPid, hostPid: r.hostPid, dataStatus: r.dataStatus,
       players: r.players.map(({ pid, name, avatar, team, score, online }) => ({ pid, name, avatar, team, score, online })),
       teamScores, si: r.si, seqLen: r.seq.length, card,
-      remaining: r.deadline ? Math.max(0, r.deadline - Date.now()) : 0, duration: r.dur || 0,
+      remaining: r.paused ? (r.pauseLeft || 0) : (r.deadline ? Math.max(0, r.deadline - Date.now()) : 0), duration: r.dur || 0, paused: !!r.paused,
       answered: r.phase === 'question' ? Object.keys(r.answers) : [],
       reveal: r.phase === 'reveal' ? r.reveal : null,
       sortOrder: r.sortOrder || [], assets,
@@ -312,6 +341,8 @@ export class Room {
 
 /* ---------- збирання питань ---------- */
 function choiceQ(src, extra) {
+  if (src.correct) // фіксований порядок варіантів із questions.js
+    return { type: 'choice', title: src.q, options: src.o, correct: src.correct - 1, fact: src.fact || null, img: src.media || null, answer: src.answer || null, ...extra };
   const opts = shuffle(src.o.map((x, i) => ({ x, ok: i === 0 })));
   return { type: 'choice', title: src.q, options: opts.map(o => o.x), correct: opts.findIndex(o => o.ok), fact: src.fact || null, img: src.media || null, answer: src.answer || null, ...extra };
 }
@@ -353,7 +384,7 @@ function buildSequence(d) {
   const stage = n => ({ kind: 'stage', stage: n, title: STAGES[n - 1].title, rules: STAGES[n - 1].rules });
   const seq = [];
   const s1 = STAGE1.map(src => {
-    if (!src.wiki || src.media) return choiceQ(src, {});
+    if (!src.wiki || src.media) return choiceQ(src, {}); // фото до питань — свої, з public/media
     const img = d.wiki && d.wiki[src.wiki];
     return img ? choiceQ(src, { img, credit: { uk: 'Фото: Вікіпедія', en: 'Photo: Wikipedia' } }) : choiceQ(STAGE1_SPARE, {});
   });
@@ -377,8 +408,8 @@ function buildSequence(d) {
 
 /* ---------- завантаження фото й даних ---------- */
 async function fetchData() {
-  const wikiTitles = STAGE1.filter(q => q.wiki).map(q => q.wiki);
-  const [actors, wiki] = await Promise.all([fetchActors().catch(() => []), fetchWiki(wikiTitles).catch(() => ({}))]);
+  const wikiTitles = STAGE1.filter(q => q.wiki && !q.media).map(q => q.wiki);
+  const [actors, wiki] = await Promise.all([fetchActors().catch(() => []), wikiTitles.length ? fetchWiki(wikiTitles).catch(() => ({})) : {}]);
   return { actors, wiki };
 }
 

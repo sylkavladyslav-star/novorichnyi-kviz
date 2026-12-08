@@ -1,34 +1,52 @@
 // Усі питання квізу. Редагуй тут: текст українською (uk) і англійською (en).
 // У питаннях з варіантами ПРАВИЛЬНА відповідь завжди ПЕРША — у грі варіанти перемішуються.
 
-export const TIME = { quiz: 45000, next: 45000, rank: 60000 };
+export const TIME = { quiz: 30000, next: 30000, rank: 60000 };
 
 export const STAGES = [
   { title: { uk: 'Етап 1. Квіз', en: 'Stage 1. Quiz' },
-    rules: { uk: '10 питань. Обери одну відповідь із чотирьох. Правильна відповідь — 1 бал.', en: '10 questions. Pick one answer out of four. Each correct answer is worth 1 point.' } },
+    rules: { uk: 'Ведучий зачитує питання, а ви бачите його на своїх телефонах. Щойно він натисне «Далі», запуститься таймер на 30 секунд — обери одну відповідь із чотирьох. Відповідаєш сам за себе, але бали йдуть твоєму дому: 1 бал за кожну правильну відповідь. 10 питань, від легких до складних.',
+             en: 'The host reads each question and you see it on your phone. When they press “Next”, a 30-second timer starts — pick one answer out of four. You answer on your own, but the points go to your house: 1 point per correct answer. 10 questions, from easy to hard.' } },
   { title: { uk: 'Етап 2. Що станеться далі?', en: 'Stage 2. What happens next?' },
-    rules: { uk: '5 сцен з історії. Вгадай, що відбудеться далі. Правильна відповідь — 1 бал.', en: '5 scenes from the story. Guess what happens next. Each correct answer is worth 1 point.' } },
+    rules: { uk: 'Ведучий описує або показує сцену й зупиняється на найцікавішому. Вгадай, що станеться далі: 30 секунд і чотири варіанти. 1 бал за правильну відповідь. 5 сцен.',
+             en: 'The host describes or shows a scene and stops at the best moment. Guess what happens next: 30 seconds and four options. 1 point per correct answer. 5 scenes.' } },
   { title: { uk: 'Етап 3. Розстав по порядку', en: 'Stage 3. Put them in order' },
-    rules: { uk: '4 раунди. Перетягни картки в правильному порядку. За кожне вгадане місце — 0,5 бала.', en: '4 rounds. Drag the cards into the right order. Each correct position is worth 0.5 points.' } },
+    rules: { uk: 'На телефоні з’являться чотири картки. Перетягни їх пальцем або стрілками в правильному порядку — на це хвилина. За кожну картку на своєму місці 0,5 бала, тож за повністю правильний порядок — 2 бали. 4 раунди.',
+             en: 'Four cards appear on your phone. Drag them with your finger or the arrows into the right order — you have one minute. Each card in the right place is worth 0.5 points, so a perfect order earns 2. 4 rounds.' } },
 ];
 
 const Q = (uk, en, ...o) => ({ q: { uk, en }, o: o.map(([u, e]) => ({ uk: u, en: e })) });
 
 // Етап 1 — від легших до складніших.
-// answer: фото або відео, яке показується разом із правильною відповіддю (файл кладеш у public/media/).
-// media: фото або відео до самого питання. Відео грає тільки на екрані ведучого.
+// F(...) — варіанти показуються САМЕ В ТАКОМУ ПОРЯДКУ, correct — номер правильного варіанта (1–4).
+// media — фото до самого питання (над питанням), answer — фото, що з’являється разом із правильною відповіддю.
+// Файли кладуться в public/media/. Якщо файлу немає, сайт його просто не показує.
+const F = (correct, uk, en, ...o) => ({ q: { uk, en }, o: o.map(([u, e]) => ({ uk: u, en: e })), correct });
+
 export const STAGE1 = [
-  { ...Q('З якої платформи вирушає Гоґвортс-експрес?', 'Which platform does the Hogwarts Express leave from?', ['9¾', '9¾'], ['7½', '7½'], ['10¼', '10¼'], ['3¾', '3¾']), answer: 'media/1-01.jpg' },
-  { ...Q('Як звати сову Гаррі?', 'What is the name of Harry’s owl?', ['Гедвіґа', 'Hedwig'], ['Ерол', 'Errol'], ['Фоукс', 'Fawkes'], ['Бакбік', 'Buckbeak']), answer: 'media/1-02.jpg' },
-  { ...Q('Хто такий Добі?', 'Who is Dobby?', ['Домовий ельф', 'A house-elf'], ['Ґоблін', 'A goblin'], ['Кентавр', 'A centaur'], ['Привид', 'A ghost']), answer: 'media/1-03.jpg' },
-  { ...Q('Що робить заклинання «Люмос»?', 'What does the “Lumos” spell do?', ['Запалює світло на кінці палички', 'Lights the tip of the wand'], ['Відмикає двері', 'Unlocks doors'], ['Притягує предмет', 'Summons an object'], ['Обеззброює суперника', 'Disarms an opponent']), answer: 'media/1-04.jpg' },
-  { ...Q('Яке заклинання змушує предмети левітувати?', 'Which spell makes objects levitate?', ['Вінгардіум Левіоса', 'Wingardium Leviosa'], ['Алогомора', 'Alohomora'], ['Акціо', 'Accio'], ['Люмос', 'Lumos']), answer: 'media/1-05.jpg' },
-  { ...Q('Що має впіймати ловець у квідичі?', 'What must the Seeker catch in Quidditch?', ['Золотий снич', 'The Golden Snitch'], ['Кваффл', 'The Quaffle'], ['Бладжер', 'A Bludger'], ['Чарівну паличку', 'A wand']), answer: 'media/1-06.jpg' },
-  { ...Q('Якої форми патронус Гаррі?', 'What form does Harry’s Patronus take?', ['Олень', 'A stag'], ['Видра', 'An otter'], ['Кіт', 'A cat'], ['Вовк', 'A wolf']), answer: 'media/1-07.jpg' },
-  { ...Q('Скільки гравців у команді з квідичу?', 'How many players are on a Quidditch team?', ['7', '7'], ['5', '5'], ['9', '9'], ['11', '11']), answer: 'media/1-08.jpg' },
-  { ...Q('Що Рон щороку отримує на Різдво від мами?', 'What does Ron get from his mum every Christmas?', ['В’язаний светр', 'A knitted jumper'], ['Шоколадну жабу', 'A Chocolate Frog'], ['Нову мітлу', 'A new broom'], ['Книгу заклять', 'A spellbook']), answer: 'media/1-09.jpg' },
-  { ...Q('Що це за місце?', 'What is this place?', ['Віадук Гленфіннан, Шотландія', 'Glenfinnan Viaduct, Scotland'], ['Замок Алнвік, Англія', 'Alnwick Castle, England'], ['Даремський собор', 'Durham Cathedral'], ['Вокзал Кінґс-Крос, Лондон', 'King’s Cross station, London']),
-    wiki: 'Glenfinnan_Viaduct', answer: 'media/1-10.jpg', fact: { uk: 'Саме через цей віадук їде Гоґвортс-експрес.', en: 'The Hogwarts Express crosses this very viaduct.' } },
+  { ...F(3, 'З якої платформи вирушає Гоґвортс-експрес?', 'Which platform does the Hogwarts Express leave from?',
+      ['7½', '7½'], ['10¼', '10¼'], ['9¾', '9¾'], ['3¾', '3¾']), media: 'media/1-01-q.jpg', answer: 'media/1-01.jpg' },
+  { ...F(2, 'Що робить заклинання «Люмос»?', 'What does the “Lumos” spell do?',
+      ['Відмикає двері', 'Unlocks doors'], ['Запалює світло на кінці палички', 'Lights the tip of the wand'], ['Притягує предмет', 'Summons an object'], ['Обеззброює суперника', 'Disarms an opponent']), answer: 'media/1-02.jpg' },
+  { ...F(4, 'Яке заклинання змушує предмети левітувати?', 'Which spell makes objects levitate?',
+      ['Акціо', 'Accio'], ['Алогомора', 'Alohomora'], ['Вінгардіум Левіосá', 'Wingardium Levio-SA'], ['Вінгардіум Левіóса', 'Wingardium Levi-O-sa']), answer: 'media/1-03.jpg',
+    fact: { uk: 'Саме так, з наголосом на «о», виправляла Рона Герміона.', en: 'That’s exactly how Hermione corrected Ron: “It’s Levi-O-sa, not Levio-SA!”' } },
+  { ...F(2, 'Як звати сову Гаррі?', 'What is the name of Harry’s owl?',
+      ['Ерол', 'Errol'], ['Гедвіґа', 'Hedwig'], ['Фоукс', 'Fawkes'], ['Бакбік', 'Buckbeak']), answer: 'media/1-04.jpg' },
+  { ...F(3, 'Хто такий Добі?', 'Who is Dobby?',
+      ['Ґоблін', 'A goblin'], ['Садовий гном', 'A garden gnome'], ['Домовий ельф', 'A house-elf'], ['Лепрекон', 'A leprechaun']), answer: 'media/1-05.jpg' },
+  { ...F(1, 'На якій позиції Рон грав у команді Ґрифіндору з квідичу?', 'Which position did Ron play for the Gryffindor Quidditch team?',
+      ['Воротар', 'Keeper'], ['Ловець', 'Seeker'], ['Загонич', 'Chaser'], ['Відбивач', 'Beater']), answer: 'media/1-06.jpg' },
+  { ...F(4, 'Якої форми патронус Гаррі?', 'What form does Harry’s Patronus take?',
+      ['Видра', 'An otter'], ['Кіт', 'A cat'], ['Вовк', 'A wolf'], ['Олень', 'A stag']), answer: 'media/1-07.jpg' },
+  { ...F(1, 'Скільки гравців у команді з квідичу?', 'How many players are on a Quidditch team?',
+      ['7', '7'], ['5', '5'], ['9', '9'], ['11', '11']), answer: 'media/1-08.jpg' },
+  { ...F(3, 'Що Рон щороку отримує на Різдво від мами?', 'What does Ron get from his mum every Christmas?',
+      ['Шоколадну жабу', 'A Chocolate Frog'], ['Пакунок жартівливих цукерок від близнюків', 'A bag of the twins’ prank sweets'], ['В’язаний светр', 'A knitted jumper'], ['Шарф кольорів Ґрифіндору', 'A scarf in Gryffindor colours']), answer: 'media/1-09.jpg' },
+  { ...F(2, 'У фільмах тут знімали вхід до одного з чарівних місць. До якого?', 'In the films, the entrance to one magical place was shot here. Which one?',
+      ['Банк Ґрінґотс', 'Gringotts Bank'], ['Паб «Дірявий казан»', 'The Leaky Cauldron'], ['Крамниця Олівандера', 'Ollivanders'], ['Книгарня «Флоріш і Блоттс»', 'Flourish and Blotts']),
+    media: 'media/1-10-q.jpg', answer: 'media/1-10.jpg',
+    fact: { uk: 'Це ринок Леденголл у Лондоні.', en: 'This is Leadenhall Market in London.' } },
 ];
 // Якщо фото для питання з картинкою не завантажиться, його замінить це питання.
 export const STAGE1_SPARE = Q('Що робить заклинання «Експеліармус»?', 'What does “Expelliarmus” do?', ['Обеззброює суперника', 'Disarms an opponent'], ['Змушує предмет літати', 'Makes an object fly'], ['Стирає пам’ять', 'Erases memories'], ['Загоює рани', 'Heals wounds']);

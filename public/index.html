@@ -59,6 +59,8 @@ button{-webkit-tap-highlight-color:transparent}
 
 
 .clouds,.mistfx{will-change:transform}
+.grain{mix-blend-mode:normal !important;opacity:.035 !important}
+body.in-game .clouds,body.in-game .mistfx{animation-play-state:paused}
 /* фон не стрибає, коли на телефоні відкривається клавіатура */
 .sky{bottom:auto;height:100vh}
 @supports (height:1lvh){
@@ -100,8 +102,8 @@ body.in-game .flier{opacity:0;transition:opacity .6s}
 .title span+span{padding-left:.55em}
 .lead{font:500 clamp(20px,2vw,29px)/1.35 var(--serif);margin:28px 0 0;max-width:30ch;text-shadow:0 1px 12px rgba(0,0,0,.6)}
 
-.panel,.card{background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);border:1px solid var(--line);border-radius:24px;box-shadow:0 30px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(241,217,154,.08);padding:clamp(18px,2.4vw,30px)}
-@media (pointer:coarse){ body.in-game .card{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(7,10,24,.92)} }
+.panel,.card{background:rgba(7,10,24,.86);border:1px solid var(--line);border-radius:24px;box-shadow:0 30px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(241,217,154,.08);padding:clamp(18px,2.4vw,30px)}
+
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;background:rgba(4,6,16,.6);border:1px solid var(--line-soft);border-radius:999px}
 .tab{font:600 14px var(--sans);padding:11px 10px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;transition:background .25s,color .25s,border-color .25s}
 .tab[aria-selected="true"]{background:rgba(214,178,104,.16);border-color:var(--line);color:var(--gold-hi)}
@@ -179,6 +181,8 @@ body.in-game .flier{opacity:0;transition:opacity .6s}
 
 .crest{width:56px;height:56px;border-radius:50%;border:1px solid var(--line-soft);background:radial-gradient(circle at 50% 40%,var(--hc-bg),#060914 85%);display:grid;place-items:center;flex:none}
 .crest svg{width:68%;height:68%}
+.crest.himg{background:none;border-color:var(--line)}
+.crest.himg img{width:100%;height:100%;object-fit:contain;border-radius:50%}
 .teams{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:10px;margin-top:18px}
 .tcol{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:12px 6px;border-radius:18px;border:1px solid var(--line-soft);background:rgba(4,6,16,.4)}
 .tcol .tn{font:600 17px/1.15 var(--serif);text-align:center;color:var(--hc)}
@@ -285,6 +289,18 @@ button.opt:active{transform:scale(.99)}
 .mine-t{outline:1px dashed rgba(241,217,154,.35)}
 .ctl-wrap{margin-top:22px}
 .kbd{font-size:12px;color:var(--muted);text-align:center;margin:8px 0 0}
+.gbar-r{display:flex;align-items:center;gap:8px}
+.icon-btn[aria-pressed="true"]{color:var(--ink);background:var(--gold-hi);border-color:var(--gold-hi)}
+.pop{position:fixed;inset:0;z-index:25;display:grid;place-items:center;padding:20px;background:rgba(3,4,12,.78);animation:popbg .3s ease both;overflow:auto}
+.pop.out{animation:popbgout .25s ease both}
+.pop-card{width:min(640px,100%);background:#0B1026;border:1px solid var(--line);border-radius:26px;padding:clamp(22px,4vw,40px);box-shadow:0 30px 80px rgba(0,0,0,.6);animation:popin2 .5s var(--ease) both}
+.pop.out .pop-card{animation:popout .25s ease both}
+@keyframes popbg{from{opacity:0}}@keyframes popbgout{to{opacity:0}}
+@keyframes popin2{from{opacity:0;transform:translateY(18px) scale(.96)}}@keyframes popout{to{opacity:0;transform:scale(.97)}}
+.pause-ic{display:inline-flex;gap:10px;margin-bottom:6px}.pause-ic i{display:block;width:14px;height:48px;border-radius:4px;background:var(--gold-hi);animation:beat 1.6s ease-in-out infinite}
+.link.danger{color:var(--err)}
+.flyer-av{position:fixed;z-index:20;border-radius:50%;object-fit:cover;border:2px solid var(--gold-hi);pointer-events:none;will-change:transform}
+.opts.pre .opt{opacity:.8}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:30;transform:translate(-50%,180%);visibility:hidden;background:#0B1026;color:var(--cream);border:1px solid var(--line);padding:12px 20px;border-radius:999px;font:500 14px var(--sans);transition:transform .35s var(--ease);max-width:calc(100vw - 32px);text-align:center}
 .toast.show{transform:translate(-50%,0);visibility:visible}
 .conn{visibility:hidden;position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-150%);z-index:30;background:#3A1E1B;color:#FFD9D3;border:1px solid rgba(255,138,126,.5);border-radius:999px;padding:8px 16px;font:500 13px var(--sans);transition:transform .35s var(--ease)}
@@ -347,6 +363,9 @@ button.opt:active{transform:scale(.99)}
   <header class="top">
     <span class="mark" data-i="mark"></span>
     <div class="tools">
+      <button class="icon-btn" id="radio" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
       <div class="lang" role="group" data-i-label="langGroup">
         <button type="button" id="lang-uk" lang="uk">UA</button>
         <button type="button" id="lang-en" lang="en">EN</button>
@@ -395,7 +414,7 @@ button.opt:active{transform:scale(.99)}
   </main>
 
   <section class="game" id="game" hidden aria-live="polite">
-    <div class="gbar"><div class="me-pill" id="me-pill"></div><div class="code-pill" id="code-pill"></div></div>
+    <div class="gbar"><div class="me-pill" id="me-pill"></div><div class="gbar-r"><button class="icon-btn" id="pause-btn" type="button" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg></button><div class="code-pill" id="code-pill"></div></div></div>
     <div class="card" id="screen"></div>
   </section>
 </div>
@@ -487,7 +506,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse=matchMedia('(pointer:coarse)').matches;
 const starC=$('stars'),snowC=$('snow'),sx=starC.getContext('2d'),nx=snowC.getContext('2d');
 const STARS=Array.from({length:320},()=>({x:Math.random(),y:Math.random()*0.6,r:Math.random()*0.8+0.2,a:0.12+Math.random()*0.6}));
-const FLAKES=Array.from({length:150},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.3+0.4,vy:0.22+Math.random()*0.45,ph:Math.random()*6.3,a:0.25+Math.random()*0.4}));
+const FLAKES=Array.from({length:110},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.3+0.4,vy:0.22+Math.random()*0.45,ph:Math.random()*6.3,a:0.25+Math.random()*0.4}));
 let VW=0,VH=0,dpr=1,snowLevel=1;
 function drawStars(){
   sx.setTransform(dpr,0,0,dpr,0,0);sx.clearRect(0,0,VW,VH);sx.fillStyle='#E9EDF8';
@@ -495,7 +514,7 @@ function drawStars(){
   for(let i=0;i<n;i++){const s=STARS[i];sx.globalAlpha=s.a*(1-s.y/0.7);sx.beginPath();sx.arc(s.x*VW,s.y*VH,s.r,0,6.3);sx.fill()}
 }
 function sizeSky(){
-  dpr=Math.min(devicePixelRatio||1,coarse?1.5:2);VW=innerWidth;VH=innerHeight;
+  dpr=Math.min(devicePixelRatio||1,coarse?1:1.5);VW=innerWidth;VH=innerHeight;
   for(const c of [starC,snowC]){c.width=Math.round(VW*dpr);c.height=Math.round(VH*dpr)}
   drawStars();
 }
@@ -503,7 +522,8 @@ sizeSky();
 let rzRaf=0;addEventListener('resize',()=>{cancelAnimationFrame(rzRaf);rzRaf=requestAnimationFrame(sizeSky)});
 let last=0;
 function frame(ts){
-  const dt=Math.min(50,ts-(last||ts));last=ts;const k=ts/1000;
+  if(ts-last<32){requestAnimationFrame(frame);return} // ~30 кадрів на секунду вистачає для снігу
+  const dt=Math.min(64,ts-(last||ts));last=ts;const k=ts/1000;
   nx.setTransform(dpr,0,0,dpr,0,0);nx.clearRect(0,0,VW,VH);nx.fillStyle='#EEF1F8';
   const n=Math.round(Math.min(FLAKES.length,VW/(reduced?40:16))*snowLevel);
   for(let i=0;i<n;i++){const f=FLAKES[i];
@@ -542,6 +562,7 @@ uk:{mark:'Командний тімбілдінг 2026',title1:'Новорічн
  avatarN:n=>'Персонаж '+n,roomReady:'Кімната зібрана',scan:'Скануйте QR-код камерою телефона або введіть код на сайті.',copyLink:'Скопіювати посилання',copied:'Посилання скопійовано',codeIs:c=>'Код кімнати: '+c,
  players:'Гравці',of:(a,b)=>a+' з '+b,hostTag:'ведучий',makeHost:'Зробити ведучим',hostIs:n=>'Ведучий: <b>'+n+'</b>',
  hostNote:'Ведучий не грає: він зачитує питання й натискає «Далі». Можна обрати себе або будь-кого з гравців.',
+ eNameTaken:'Таке ім’я вже є в кімнаті. Додай щось, наприклад першу літеру прізвища.',pause:'Пауза',paused:'Гру поставлено на паузу',pausedWait:'Ведучий поставив гру на паузу. Таймер зупинено.',resume:'Продовжити',disband:'Розформувати кімнату',disbandSure:'Точно розформувати? Усі гравці вийдуть із кімнати.',closedByHost:'Ведучий розформував кімнату.',radio:'Чарівне радіо',radioOn:'Вимкнути музику',radioOff:'Увімкнути музику',readOnly:'Відлік почнеться, щойно ведучий натисне «Далі». Тоді можна буде відповідати.',stageGo:'Починаємо',
  start:'Почати гру',needPlayer:'Гравців поки немає: гра піде без команд, зручно для перевірки.',codeHint:'Або просто відскануй QR-код з екрана ведучого.',roomN:c=>'Кімната '+c,toHome:'На головну',backTo:c=>'Повернутися в кімнату '+c,joinTitle:'Як тебе звати',noPlayers:'У цій грі не було гравців',even:'Гравців розподілять на чотири доми порівну.',waitHost:'Чекаємо, поки ведучий почне гру',leave:'Вийти з кімнати',
  data_loading:'Фото й дані для раундів завантажуються…',data_ready:'Фото й дані для раундів готові.',data_partial:'Частину фото не вдалося завантажити, ці раунди замінено запасними.',data_failed:'Фото й дані недоступні, гра використає запасні раунди без фото.',
  sorting:'Церемонія розподілу',toHouse:h=>'до дому <b>'+h+'</b>',stageN:n=>'Етап '+n,next:'Далі',startTimer:'Почати відлік',showAnswer:'Показати відповідь зараз',toResults:'До підсумків',
@@ -561,6 +582,7 @@ en:{mark:'Team building 2026',title1:'New Year',title2:'quiz',lead:'A winter eve
  avatarN:n=>'Character '+n,roomReady:'The room is ready',scan:'Scan the QR code with your phone camera or enter the code on the site.',copyLink:'Copy link',copied:'Link copied',codeIs:c=>'Room code: '+c,
  players:'Players',of:(a,b)=>a+' of '+b,hostTag:'host',makeHost:'Make host',hostIs:n=>'Host: <b>'+n+'</b>',
  hostNote:'The host doesn’t play: they read the questions and press “Next”. Pick yourself or any player.',
+ eNameTaken:'That name is already in the room. Add something, like the first letter of your surname.',pause:'Pause',paused:'The game is paused',pausedWait:'The host paused the game. The timer is stopped.',resume:'Resume',disband:'Disband the room',disbandSure:'Disband for sure? Everyone will leave the room.',closedByHost:'The host disbanded the room.',radio:'Magic radio',radioOn:'Turn music off',radioOff:'Turn music on',readOnly:'The timer starts when the host presses “Next”. Then you can answer.',stageGo:'Let’s go',
  start:'Start the game',needPlayer:'No players yet: the game will run without houses, handy for a test.',codeHint:'Or just scan the QR code on the host’s screen.',roomN:c=>'Room '+c,toHome:'Back to start',backTo:c=>'Return to room '+c,joinTitle:'What’s your name',noPlayers:'There were no players in this game',even:'Players will be split evenly into four houses.',waitHost:'Waiting for the host to start the game',leave:'Leave the room',
  data_loading:'Loading photos and data for the rounds…',data_ready:'Photos and data for the rounds are ready.',data_partial:'Some photos didn’t load, so those rounds were swapped for spare ones.',data_failed:'Photos and data are unavailable, so the game will use spare rounds without photos.',
  sorting:'Sorting ceremony',toHouse:h=>'joins <b>'+h+'</b>',stageN:n=>'Stage '+n,next:'Next',startTimer:'Start the timer',showAnswer:'Show the answer now',toResults:'See the results',
@@ -580,6 +602,7 @@ function applyStatic(){
   document.querySelectorAll('[data-i-ph]').forEach(el=>el.placeholder=t(el.dataset.iPh));
   document.querySelectorAll('[data-i-label]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.iLabel)));
   $('lang-uk').setAttribute('aria-pressed',lang==='uk');$('lang-en').setAttribute('aria-pressed',lang==='en');
+  if(radioBtn){const on=radio&&radio.playing;radioBtn.setAttribute('aria-label',t(on?'radioOn':'radioOff'));radioBtn.title=t(on?'radioOn':'radioOff')}
   updFs();if(!$('conn').classList.contains('show'))$('conn').textContent=t('reconnecting');
 }
 function setLang(l){
@@ -617,7 +640,10 @@ const HOUSES=[
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pts=n=>(Math.round(n*10)/10).toLocaleString(lang==='uk'?'uk-UA':'en-GB');
 const hvars=i=>{const h=HOUSES[i];return '--hc:'+h.c+';--hc-bg:'+h.bg};
-const crest=(i,extra)=>'<span class="crest" style="'+hvars(i)+(extra||'')+'"><svg viewBox="0 0 100 100" aria-hidden="true">'+HOUSES[i].art(HOUSES[i].c)+'</svg></span>';
+// Свої герби домів: public/media/house-1.png … house-4.png. Поки їх немає — малюю власні емблеми.
+const HIMG=[false,false,false,false];
+HOUSES.forEach((h,i)=>{const im=new Image();im.onload=()=>{HIMG[i]=true;if(S&&me){keepScroll=true;viewKey='';render()}};im.src='media/house-'+(i+1)+'.png'});
+const crest=(i,extra)=>'<span class="crest'+(HIMG[i]?' himg':'')+'" style="'+hvars(i)+(extra||'')+'">'+(HIMG[i]?'<img src="media/house-'+(i+1)+'.png" alt="">':'<svg viewBox="0 0 100 100" aria-hidden="true">'+HOUSES[i].art(HOUSES[i].c)+'</svg>')+'</span>';
 const hname=i=>esc(L(HOUSES[i].name));
 const LETTERS={uk:['А','Б','В','Г'],en:['A','B','C','D']};
 const ORN='<svg class="orn" viewBox="0 0 180 14" aria-hidden="true"><line x1="0" y1="7" x2="76" y2="7" stroke="#9C7535"/><path d="M90 1 L96 7 L90 13 L84 7 Z" fill="#D6B268"/><line x1="104" y1="7" x2="180" y2="7" stroke="#9C7535"/></svg>';
@@ -672,8 +698,13 @@ function onServer(m){
     me=m.pid;session=Object.assign(session||{},{code:wsCode,pid:m.pid});saveSession();
     if(location.hash)history.replaceState(null,'',location.pathname);
     $('create').removeAttribute('aria-busy');const jb=$('join-r');if(jb)jb.removeAttribute('aria-busy');
+  }else if(m.t==='closed'){
+    closing=true;try{ws&&ws.close()}catch(e){}ws=null;wsCode=null;S=null;me=null;session=null;lastRoom=null;joinCode=null;
+    try{sessionStorage.removeItem('kviz-session');localStorage.removeItem('kviz-last')}catch(e){}
+    if(location.hash)history.replaceState(null,'',location.pathname);
+    sc.innerHTML='';viewKey='';closePause();render();toast(t('closedByHost'));
   }else if(m.t==='error'){
-    const k={taken:'eTaken',name:'eName',avatar:'eAvatar',started:'eStarted',full:'eFull'}[m.code]||'eGeneric';
+    const k={taken:'eTaken',name:'eName',nameTaken:'eNameTaken',avatar:'eAvatar',started:'eStarted',full:'eFull'}[m.code]||'eGeneric';
     if(m.code==='taken'){selJ=-1;selC=-1;joinSel=-1}
     if(joinCode&&$('err-r'))setErr('r',k);else setErr('c',k);
     $('create').removeAttribute('aria-busy');const jb=$('join-r');if(jb)jb.removeAttribute('aria-busy');
@@ -799,7 +830,9 @@ function render(){
   viewKey=key;
   if(fresh){sortTimers.forEach(clearTimeout);sortTimers=[];if(!keepScroll)window.scrollTo({top:0,behavior:reduced?'auto':'smooth'})}
   keepScroll=false;
+  if(S.phase!=='stage')closeStagePop();
   VIEWS[S.phase](fresh);
+  syncPause();
 }
 let scoresSnap=[0,0,0,0];
 function prevScoresKeep(){prevScores=scoresSnap.slice()}
@@ -883,45 +916,66 @@ function syncPlayers(el,list,cardHtml){
 function lobbyUpdate(){
   if(!$('pls'))return;
   const h=hostP();
-  $('hostline').innerHTML=(h?t('hostIs')(esc(h.name)):'')+(isOwner()?'<br><span class="hint" style="display:inline-block;max-width:52ch">'+t('hostNote')+'</span>':'');
+  $('hostline').innerHTML=h?t('hostIs')(esc(h.name)):'';
   $('datas').textContent=(isOwner()||isHost())?t('data_'+S.dataStatus):'';
   $('cnt').textContent=t('of')(S.players.length,AVATAR_COUNT);
   const list=[...S.players].sort((a,b)=>(b.pid===S.hostPid)-(a.pid===S.hostPid));
   syncPlayers($('pls'),list,x=>'<img src="'+AV(x.avatar)+'" alt=""><span class="nm">'+esc(x.name)+'</span>'+(x.pid===S.hostPid?'<span class="tag">'+t('hostTag')+'</span>':(isOwner()?'<button class="soft sm" type="button" data-host="'+x.pid+'">'+t('makeHost')+'</button>':'')));
   const act=$('lobby-act');const want=canCtl()?'ctl:'+gamers().length+lang:'wait'+lang;
   if(act._k!==want){act._k=want;
-    act.innerHTML=canCtl()?'<button class="cta" id="start" type="button" style="margin-top:22px">'+t('start')+'</button><p class="hint" style="text-align:center">'+(gamers().length?t('even'):t('needPlayer'))+'</p>':'<p class="wait">'+t('waitHost')+'</p>';
+    act.innerHTML=canCtl()?'<button class="cta" id="start" type="button" style="margin-top:22px">'+t('start')+'</button><p class="hint" style="text-align:center">'+(gamers().length?t('even'):t('needPlayer'))+'</p><button class="link" id="disband" type="button">'+t('disband')+'</button>':'<p class="wait">'+t('waitHost')+'</p>';
+    if(canCtl())$('disband').onclick=askDisband;
     if(canCtl())$('start').onclick=()=>sendWs({t:'start'});
   }
 }
 function leave(){sendWs({t:'leave'});closing=true;try{ws&&ws.close()}catch(e){}ws=null;wsCode=null;S=null;me=null;session=null;try{sessionStorage.removeItem('kviz-session')}catch(e){}joinCode=null;selJ=-1;codeIn.value='';syncSlots();setStatus(null);sc.innerHTML='';viewKey='';render()}
 
-/* ---------- розподіл ---------- */
+/* ---------- розподіл: кожен гравець вилітає з центру у свій дім ---------- */
 function sortView(fresh){
   if(!fresh)return;
   const teams=usedTeams();const order=S.sortOrder.map(id=>S.players.find(p=>p.pid===id)).filter(Boolean);
   const total=S.duration||6000;
-  swap('<p class="h">'+t('sorting')+'</p><div class="spot" id="spot"></div><div class="teams" style="--n:'+teams.length+'">'+teams.map(x=>'<div class="tcol" style="'+hvars(x)+'">'+crest(x)+'<span class="tn">'+hname(x)+'</span><div class="mem" id="mem'+x+'"></div></div>').join('')+'</div>',()=>{
+  swap('<p class="h">'+t('sorting')+'</p><div class="spot" id="spot"></div><div class="teams" style="--n:'+Math.max(1,teams.length)+'">'+teams.map(x=>'<div class="tcol" style="'+hvars(x)+'">'+crest(x,';width:72px;height:72px')+'<span class="tn">'+hname(x)+'</span><div class="mem" id="mem'+x+'"></div></div>').join('')+'</div>',()=>{
     const elapsed=Math.max(0,total-(deadline()-Date.now()));
-    const span=Math.max(1500,total-1800),step=span/Math.max(1,order.length);
+    const span=Math.max(1500,total-2200),step=span/Math.max(1,order.length);
     order.forEach((p,i)=>{
-      const show=()=>{
-        const spot=$('spot');if(!spot)return;
-        spot.innerHTML='<img class="big" src="'+AV(p.avatar)+'" alt=""><span class="who">'+esc(p.name)+'</span><span class="to" style="'+hvars(p.team)+'">'+crest(p.team)+'<span>'+t('toHouse')(hname(p.team))+'</span></span>';
-        const d=document.createElement('div');d.innerHTML='<img src="'+AV(p.avatar)+'" alt=""><span>'+esc(p.name)+'</span>';$('mem'+p.team).appendChild(d);
-      };
       const at=reduced?0:i*step-elapsed;
+      const show=()=>{
+        const spot=$('spot'),mem=$('mem'+p.team);if(!spot||!mem)return;
+        spot.innerHTML='<img class="big" id="big" src="'+AV(p.avatar)+'" alt=""><span class="who">'+esc(p.name)+'</span><span class="to" style="'+hvars(p.team)+'">'+crest(p.team)+'<span>'+t('toHouse')(hname(p.team))+'</span></span>';
+        const d=document.createElement('div');d.innerHTML='<img src="'+AV(p.avatar)+'" alt=""><span>'+esc(p.name)+'</span>';
+        if(at<=0||reduced){d.style.animation='none';mem.appendChild(d);return}
+        d.style.visibility='hidden';d.style.animation='none';mem.appendChild(d);
+        // політ аватарки з центру в колонку дому
+        setTimeout(()=>{
+          const big=$('big');if(!big||!d.isConnected){d.style.visibility='';return}
+          const from=big.getBoundingClientRect(),to=d.querySelector('img').getBoundingClientRect();
+          const fl=document.createElement('img');fl.src=AV(p.avatar);fl.className='flyer-av';
+          Object.assign(fl.style,{left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px'});
+          document.body.appendChild(fl);
+          const dx=to.left-from.left,dy=to.top-from.top,sc2=to.width/from.width;
+          const anim=fl.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+dx*0.5+'px,'+(dy*0.5-60)+'px) scale('+(0.6+sc2*0.4)+')',opacity:1,offset:.55},{transform:'translate('+dx+'px,'+dy+'px) scale('+sc2+')',opacity:1}],{duration:850,easing:'cubic-bezier(.45,.05,.3,1)'});
+          anim.onfinish=()=>{fl.remove();d.style.visibility='';d.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:300,easing:'ease-out'})};
+        },Math.min(900,step*0.45));
+      };
       if(at<=0)show();else sortTimers.push(setTimeout(show,at));
     });
   });
 }
 
-/* ---------- титульна картка етапу ---------- */
+/* ---------- етап: спливаюче вікно з описом ---------- */
 function stageView(fresh){
   if(!fresh)return;
-  const c=S.card;const hasScores=S.teamScores.some(x=>x>0);
-  swap('<div class="stage-card"><span class="stage-n">'+t('stageN')(c.stage)+'</span><p class="stage-t">'+esc(L(c.title).replace(/^[^.]*\.\s*/,''))+'</p>'+ORN+'<p class="stage-r">'+esc(L(c.rules))+'</p></div>'+(hasScores?boardHtml(null,false):'')+ctl(t('next'),{t:'next',si:S.si}),()=>{bindCtl();animateBoard()});
+  const c=S.card;const hasScores=usedTeams().length&&S.teamScores.some(x=>x>0);
+  swap((hasScores?'<p class="h" style="font-size:24px">'+t('scores')+'</p>'+boardHtml(null,false):'<div style="min-height:220px"></div>'),()=>{
+    animateBoard();
+    const pop=document.createElement('div');pop.className='pop';pop.id='stagepop';pop.setAttribute('role','dialog');pop.setAttribute('aria-modal','true');
+    pop.innerHTML='<div class="pop-card stage-card"><span class="stage-n">'+t('stageN')(c.stage)+'</span><p class="stage-t">'+esc(L(c.title).replace(/^[^.]*\.\s*/,''))+'</p>'+ORN+'<p class="stage-r">'+esc(L(c.rules))+'</p>'+ctl(t('stageGo'),{t:'next',si:S.si})+'</div>';
+    document.querySelectorAll('#stagepop').forEach(x=>x.remove());document.body.appendChild(pop);bindCtl();
+    const b=$('ctl');if(b)b.focus({preventScroll:true});
+  });
 }
+function closeStagePop(){document.querySelectorAll('#stagepop').forEach(x=>{x.classList.add('out');setTimeout(()=>x.remove(),260)})}
 
 /* ---------- питання: читання, відлік ---------- */
 function qHead(withTimer){
@@ -953,11 +1007,9 @@ function staticItems(c){return '<p class="edge">'+esc(L(c.top))+'</p><ul class="
 function readView(fresh){
   if(!fresh)return;
   const c=S.card;
-  if(isHost()){
-    swap(qHead(false)+'<p class="qtitle">'+esc(L(c.title))+'</p>'+imgHtml(c)+(c.type==='choice'?staticOpts(c):staticItems(c))+ctl(t('startTimer'),{t:'next',si:S.si}),bindCtl);
-  }else{
-    swap(qHead(false)+'<div class="listen"><span class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8.5a6 6 0 1 1 12 0c0 3.5-3 4.5-3 7.5a3 3 0 0 1-6 0"/><path d="M9.5 8.5a2.5 2.5 0 0 1 5 0"/></svg></span><p class="qtitle">'+esc(L(c.title))+'</p>'+imgHtml(c)+'<p class="wait">'+t('listen')+'</p></div>'+(canCtl()?ctl(t('startTimer'),{t:'next',si:S.si}):''),bindCtl);
-  }
+  const body=qHead(false)+'<p class="qtitle">'+esc(L(c.title))+'</p>'+imgHtml(c)+(c.type==='choice'?staticOpts(c,'pre'):staticItems(c));
+  if(isHost())swap(body+ctl(t('startTimer'),{t:'next',si:S.si}),bindCtl);
+  else swap(body+'<p class="wait">'+t('readOnly')+'</p>'+(canCtl()?ctl(t('startTimer'),{t:'next',si:S.si}):''),bindCtl);
 }
 
 function questionView(fresh){
@@ -1065,17 +1117,74 @@ function finalView(fresh){
     animateBoard();const a=$('again');if(a)a.onclick=()=>sendWs({t:'again'});$('leave2').onclick=leave;
   });
 }
+/* ---------- пауза й розформування ---------- */
+const pauseBtn=$('pause-btn');
+pauseBtn.onclick=()=>sendWs({t:'pause'});
+function syncPause(){
+  const inPlay=!!(S&&me&&!['lobby','final'].includes(S.phase));
+  pauseBtn.hidden=!(inPlay&&canCtl()&&!S.paused);pauseBtn.setAttribute('aria-label',t('pause'));pauseBtn.title=t('pause');
+  if(inPlay&&S.paused)openPause();else closePause();
+}
+function openPause(){
+  let ov=$('pause-ovl');const key=lang+(canCtl()?'c':'p');
+  if(ov&&ov._k===key)return;if(ov)ov.remove();
+  ov=document.createElement('div');ov.className='pop';ov.id='pause-ovl';ov._k=key;ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+  ov.innerHTML='<div class="pop-card" style="text-align:center"><span class="pause-ic" aria-hidden="true"><i></i><i></i></span><p class="stage-t" style="font-size:clamp(30px,5vw,44px)">'+t('paused')+'</p>'+(canCtl()?'<button class="cta" id="resume" type="button" style="margin-top:22px">'+t('resume')+'</button><button class="link" id="disband2" type="button">'+t('disband')+'</button>':'<p class="stage-r">'+t('pausedWait')+'</p>')+'</div>';
+  document.body.appendChild(ov);
+  const r=$('resume');if(r){r.onclick=()=>sendWs({t:'resume'});r.focus({preventScroll:true})}
+  const d=$('disband2');if(d)d.onclick=askDisband;
+}
+function closePause(){const ov=$('pause-ovl');if(ov){ov.classList.add('out');ov.id='';setTimeout(()=>ov.remove(),260)}}
+function askDisband(e){
+  const b=e.currentTarget;
+  if(!b.dataset.sure){b.dataset.sure='1';b.textContent=t('disbandSure');b.classList.add('danger');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=t('disband');b.classList.remove('danger')}},4000);return}
+  sendWs({t:'disband'});
+}
+
+/* ---------- чарівне радіо: свої пісні з public/music або тиха музика, згенерована в браузері ---------- */
+const radioBtn=$('radio');let radio=null;
+radioBtn.onclick=async()=>{
+  if(!radio)radio=await makeRadio();
+  radio.playing?radio.stop():radio.play();
+  radioBtn.setAttribute('aria-pressed',radio.playing);radioBtn.setAttribute('aria-label',t(radio.playing?'radioOn':'radioOff'));radioBtn.title=t(radio.playing?'radioOn':'radioOff');
+};
+async function makeRadio(){
+  let list=[];try{const r=await fetch('music/playlist.json',{cache:'no-store'});if(r.ok)list=await r.json()}catch(e){}
+  list=(Array.isArray(list)?list:[]).filter(x=>typeof x==='string'&&x);
+  if(list.length){
+    const au=new Audio();au.volume=0.25;au.preload='auto';let i=Math.floor(Math.random()*list.length);
+    const load=()=>{au.src='music/'+list[i]};au.onended=()=>{i=(i+1)%list.length;load();au.play().catch(()=>{})};au.onerror=()=>{i=(i+1)%list.length;load();au.play().catch(()=>{})};load();
+    return {playing:false,play(){au.play().catch(()=>{});this.playing=true},stop(){au.pause();this.playing=false}};
+  }
+  // запасний варіант: тиха «музична скринька» в мінорі, без жодних файлів
+  const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
+  const master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
+  const rev=ac.createConvolver();const len=ac.sampleRate*2.6,buf=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let k=0;k<len;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/len,3)}
+  rev.buffer=buf;const wet=ac.createGain();wet.gain.value=.45;rev.connect(wet);wet.connect(master);
+  const dry=ac.createGain();dry.gain.value=.6;dry.connect(master);
+  const hz=n=>440*Math.pow(2,(n-69)/12);
+  const CH=[[64,67,71,76],[60,64,67,72],[57,60,64,69],[59,63,66,71]];let step=0,next=0,timer=null;
+  function bell(n,tm,v){const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();o.type='sine';o2.type='sine';o.frequency.value=hz(n);o2.frequency.value=hz(n)*2.01;
+    const g2=ac.createGain();g2.gain.value=.25;o2.connect(g2);g2.connect(g);o.connect(g);g.connect(dry);g.connect(rev);
+    g.gain.setValueAtTime(0,tm);g.gain.linearRampToValueAtTime(v,tm+.01);g.gain.exponentialRampToValueAtTime(.0001,tm+2.2);o.start(tm);o2.start(tm);o.stop(tm+2.3);o2.stop(tm+2.3)}
+  function sched(){while(next<ac.currentTime+.4){const ch=CH[Math.floor(step/8)%4],pat=[0,1,2,3,2,1,2,3];
+      bell(ch[pat[step%8]]+(step%16>7&&step%8===3?12:0),next,.12);if(step%8===0)bell(ch[0]-24,next,.09);step++;next+=.36}}
+  return {playing:false,play(){ac.resume();next=ac.currentTime+.05;master.gain.cancelScheduledValues(ac.currentTime);master.gain.linearRampToValueAtTime(.5,ac.currentTime+1.5);timer=setInterval(sched,120);sched();this.playing=true},
+    stop(){master.gain.cancelScheduledValues(ac.currentTime);master.gain.linearRampToValueAtTime(0,ac.currentTime+.6);setTimeout(()=>{clearInterval(timer)},700);this.playing=false}};
+}
+
 const VIEWS={lobby:lobbyView,sorting:sortView,stage:stageView,read:readView,question:questionView,reveal:revealView,final:finalView};
 
 /* ---------- таймер (червоніє за 10 секунд до кінця) ---------- */
 function tick(){
   if(!S||!me||S.phase!=='question')return;
-  const left=Math.max(0,deadline()-Date.now());const hot=left<=10000;
+  const left=S.paused?S.remaining:Math.max(0,deadline()-Date.now());const hot=left<=10000;
   const bar=$('tbar'),box=$('tbox'),num=$('tsec');
   if(bar)bar.style.transform='scaleX('+Math.min(1,left/(S.duration||1))+')';
   if(box)box.classList.toggle('hot',hot);
   if(num){num.textContent=t('sec')(Math.ceil(left/1000));num.classList.toggle('hot',hot)}
-  if(S.card&&S.card.type==='rank'&&rankState&&rankState.si===S.si&&!rankState.sent&&!isHost()&&left<900)sendRank();
+  if(!S.paused&&S.card&&S.card.type==='rank'&&rankState&&rankState.si===S.si&&!rankState.sent&&!isHost()&&left<900)sendRank();
 }
 setInterval(tick,200);
 
