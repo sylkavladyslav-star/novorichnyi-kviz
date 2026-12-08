@@ -45,7 +45,7 @@ export class Room {
   async load() {
     if (this.room === null) {
       this.room = (await this.ctx.storage.get('room')) || false;
-      if (this.room && !this.room.paused && ['sorting', 'question'].includes(this.room.phase)) this.schedule();
+      if (this.room && !this.room.paused && this.room.phase === 'question') this.schedule();
     }
     return this.room;
   }
@@ -122,7 +122,9 @@ export class Room {
     const s = this.socks.get(ws); const r = this.room; if (!s || !r) return;
     switch (m.t) {
       case 'hello': {
-        const p = m.pid && this.player(m.pid);
+        let p = m.pid && this.player(m.pid);
+        // м’яке повернення (повторно відкрите посилання): лише якщо цей гравець зараз не підключений з іншої вкладки
+        if (p && m.soft && [...this.socks.values()].some(x => x.pid === p.pid)) p = null;
         if (p) { s.pid = p.pid; p.online = true; this.send(ws, { t: 'joined', pid: p.pid }); this.changed(true); }
         else this.send(ws, { t: 'state', s: this.publicState() });
         break;
@@ -197,6 +199,15 @@ export class Room {
         this.disband();
         break;
       }
+      case 'kick': {
+        if ((!this.canControl(s.pid) && s.pid !== r.ownerPid) || !m.pid || m.pid === s.pid || m.pid === r.hostPid) return;
+        if (!this.player(m.pid)) return;
+        r.players = r.players.filter(p => p.pid !== m.pid); delete r.answers[m.pid];
+        if (r.ownerPid === m.pid) r.ownerPid = s.pid;
+        for (const [w, st] of this.socks) if (st.pid === m.pid) { st.pid = null; this.send(w, { t: 'kicked' }); try { w.close(1000, 'kicked'); } catch {} }
+        this.changed(true);
+        break;
+      }
       case 'answer': this.answer(s.pid, m); break;
       case 'again': {
         if (this.canControl(s.pid) && r.phase === 'final') this.toLobby();
@@ -214,9 +225,10 @@ export class Room {
     r.sortOrder = ps.map(p => p.pid);
     r.seq = []; r.si = -1; r.answers = {}; r.reveal = null;
     r.phase = 'sorting';
-    r.dur = Math.min(16000, Math.max(6000, 3000 + 700 * n)); r.deadline = Date.now() + r.dur;
+    r.dur = Math.min(16000, Math.max(5000, 2500 + 900 * n)); r.sortAt = Date.now(); r.deadline = 0;
+    r.stageGain = {};
     this.loadData();
-    this.changed(true); this.schedule();
+    this.changed(true); // далі — коли ведучий натисне «Далі»
   }
 
   schedule() {
@@ -241,13 +253,25 @@ export class Room {
     const r = this.room; clearTimeout(this.timer);
     if (i >= r.seq.length) { r.phase = 'final'; r.si = r.seq.length; r.deadline = 0; r.dur = 0; r.reveal = null; return this.changed(true); }
     r.si = i; r.answers = {}; r.reveal = null; r.deadline = 0; r.dur = 0;
-    r.phase = r.seq[i].kind === 'stage' ? 'stage' : 'read';
+    r.phase = r.seq[i].kind === 'stage' ? 'stage' : r.seq[i].kind === 'result' ? 'result' : 'read';
     this.changed(true);
   }
 
-  next() {
+  async next() {
     const r = this.room;
-    if (r.phase === 'stage' || r.phase === 'reveal') this.goTo(r.si + 1);
+    if (r.phase === 'sorting') {
+      if (this.building) return; this.building = true;
+      try {
+        if (!r.seq.length) {
+          const d = await Promise.race([this.loadData(), new Promise(res => setTimeout(() => res(this.data || { actors: [], wiki: {} }), 8000))]);
+          if (this.room.phase !== 'sorting') return;
+          r.seq = buildSequence(d);
+        }
+        this.goTo(0);
+      } finally { this.building = false; }
+      return;
+    }
+    if (r.phase === 'stage' || r.phase === 'reveal' || r.phase === 'result') this.goTo(r.si + 1);
     else if (r.phase === 'read') {
       const q = r.seq[r.si];
       r.phase = 'question'; r.answers = {}; r.dur = q.time; r.deadline = Date.now() + q.time;
@@ -283,6 +307,7 @@ export class Room {
       else if (Array.isArray(a)) a.forEach((id, i) => { if (id === q.correct[i]) pts += 0.5; });
       p.score += pts; gained[p.pid] = pts; if (p.team >= 0) teamGained[p.team] += pts;
     }
+    r.stageGain = r.stageGain || {}; const sg = (r.stageGain[q.stage] ||= [0, 0, 0, 0]); teamGained.forEach((v, i) => { sg[i] += v; });
     r.reveal = { correct: q.correct, values: q.values || null, fact: q.fact || null, answer: q.answer || null, gained, teamGained, answers: r.answers };
     r.phase = 'reveal'; r.deadline = 0; r.dur = 0;
     this.changed(true);
@@ -311,6 +336,7 @@ export class Room {
     const item = r.si >= 0 && r.si < r.seq.length ? r.seq[r.si] : null;
     let card = null;
     if (item && item.kind === 'stage') card = { kind: 'stage', stage: item.stage, title: item.title, rules: item.rules };
+    else if (item && item.kind === 'result') card = { kind: 'result', stage: item.stage, title: item.title, gains: (r.stageGain && r.stageGain[item.stage]) || [0, 0, 0, 0], last: r.si >= r.seq.length - 1 };
     else if (item) card = { kind: 'q', type: item.type, stage: item.stage, num: item.num, of: item.of, title: item.title, img: item.img || null, credit: item.credit || null, items: item.items || null, options: item.options || null, top: item.top || null, bottom: item.bottom || null, time: item.time };
     const assets = r.phase === 'lobby' ? [] : r.seq.flatMap(x => [x.img, ...(x.items || []).map(i => i.img)]).filter(u => u && !u.startsWith('yt:') && !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u));
     return {
@@ -320,7 +346,7 @@ export class Room {
       remaining: r.paused ? (r.pauseLeft || 0) : (r.deadline ? Math.max(0, r.deadline - Date.now()) : 0), duration: r.dur || 0, paused: !!r.paused,
       answered: r.phase === 'question' ? Object.keys(r.answers) : [],
       reveal: r.phase === 'reveal' ? r.reveal : null,
-      sortOrder: r.sortOrder || [], assets,
+      sortOrder: r.sortOrder || [], assets, sortElapsed: r.phase === 'sorting' && r.sortAt ? Date.now() - r.sortAt : 0,
     };
   }
 
@@ -402,6 +428,7 @@ function buildSequence(d) {
       if (m.a) item.answer = m.a;
       seq.push(item);
     });
+    seq.push({ kind: 'result', stage: n, title: STAGES[n - 1].title });
   });
   return seq;
 }
