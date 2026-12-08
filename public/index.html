@@ -30,7 +30,8 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--night)}
 *,*::before,*::after{box-sizing:inherit}
 body{margin:0;min-height:100%;background:var(--night);color:var(--cream);font-family:var(--sans);overflow-x:hidden}
 button,input{font-family:inherit}
-button{-webkit-tap-highlight-color:transparent}
+button,a,input{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.lang-btn{width:auto;min-width:44px;padding:0 12px;font:600 13px var(--sans);letter-spacing:.04em}
 :focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
 [hidden]{display:none !important}
 .sky{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(38% 34% at 76% 12%,rgba(96,118,190,.32),transparent 70%),radial-gradient(60% 50% at 55% 40%,rgba(40,54,108,.55),transparent 75%),linear-gradient(180deg,#080C20 0%,#121A3A 40%,#0C122C 68%,#04060E 100%)}
@@ -105,10 +106,10 @@ body.in-game .flier{opacity:0;transition:opacity .6s}
 .panel,.card{background:rgba(7,10,24,.86);border:1px solid var(--line);border-radius:24px;box-shadow:0 30px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(241,217,154,.08);padding:clamp(18px,2.4vw,30px)}
 
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;background:rgba(4,6,16,.6);border:1px solid var(--line-soft);border-radius:999px}
-.tab{font:600 14px var(--sans);padding:11px 10px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;transition:background .25s,color .25s,border-color .25s}
+.tab{font:600 14px var(--sans);padding:11px 10px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer}
 .tab[aria-selected="true"]{background:rgba(214,178,104,.16);border-color:var(--line);color:var(--gold-hi)}
 .panes{display:grid}
-.panes>[role="tabpanel"]{grid-area:1/1;transition:opacity .25s ease,visibility .25s}
+.panes>[role="tabpanel"]{grid-area:1/1}
 .panes>[role="tabpanel"].off{opacity:0;visibility:hidden;pointer-events:none}
 .panes>#view-join{align-self:start}
 .back-btn{position:relative;z-index:5;display:flex;align-items:center;gap:8px;margin:12px auto 0;width:fit-content;font:600 13px var(--sans);color:var(--ink);background:var(--gold-hi);border:0;border-radius:999px;padding:9px 16px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.35);animation:fade .4s var(--ease) both}
@@ -223,7 +224,8 @@ body.in-game .flier{opacity:0;transition:opacity .6s}
 .qtitle{font:600 clamp(26px,4vw,34px)/1.18 var(--serif);margin:0 0 14px;text-align:center}
 .wide .qtitle{font-size:clamp(34px,3.8vw,54px)}
 .qmedia{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:16px;border:1px solid var(--line-soft);background:#05070F;margin:0 0 14px}
-.wide .qmedia{max-height:52vh}
+.wide .qmedia{max-height:40vh}
+.wide .qmedia.ans{max-height:48vh}
 .qmedia.ans{margin:16px 0 0;border-color:var(--ok);animation:zoomin .8s .25s var(--ease) both}
 @keyframes zoomin{from{opacity:0;transform:scale(.94)}}
 .vwrap{position:relative;aspect-ratio:16/9;height:auto;max-height:none;padding:0;overflow:hidden}
@@ -366,10 +368,7 @@ button.opt:active{transform:scale(.99)}
       <button class="icon-btn" id="radio" type="button" aria-pressed="false">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
       </button>
-      <div class="lang" role="group" data-i-label="langGroup">
-        <button type="button" id="lang-uk" lang="uk">UA</button>
-        <button type="button" id="lang-en" lang="en">EN</button>
-      </div>
+      <button class="icon-btn lang-btn" id="lang-btn" type="button">UA</button>
       <button class="icon-btn" id="fs" type="button" hidden>
         <svg class="fs-on" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <svg class="fs-off" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -407,6 +406,7 @@ button.opt:active{transform:scale(.99)}
         <div class="slots" id="slots" aria-hidden="true"></div>
         <input class="field code-input" id="code" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters" enterkeyhint="go">
         <p class="status" id="status" aria-live="polite"></p>
+        <button class="cta" id="find" type="button" data-i="joinBtn"></button>
         <p class="hint" style="text-align:center" data-i="codeHint"></p>
       </div>
       </div>
@@ -502,6 +502,28 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 })();
 
 
+/* ---------- фон: важкі SVG-фільтри малюються ОДИН раз у картинку, далі браузер їх не перераховує ---------- */
+function svgToImg(svg,attrs,style){
+  if(!svg)return;
+  try{
+    const c=svg.cloneNode(true);Object.entries(attrs||{}).forEach(([k,v])=>c.setAttribute(k,v));
+    c.removeAttribute('class');c.removeAttribute('id');c.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)],{type:'image/svg+xml'}));
+    const img=new Image();img.alt='';img.decoding='async';img.setAttribute('aria-hidden','true');
+    const cls=svg.getAttribute('class');if(cls)img.className=cls;Object.assign(img.style,style||{});
+    img.onload=()=>{svg.replaceWith(img)};img.src=url;
+  }catch(e){}
+}
+(function bakeScene(){
+  const g=document.querySelector('.grain');if(g)g.remove();
+  svgToImg($('castle'),{width:1000,height:700});
+  svgToImg($('trees'),{width:1600,height:480},{objectFit:'cover',objectPosition:'50% 100%'});
+  const W=Math.round(Math.min(3200,innerWidth*2)),H=Math.round(innerHeight);
+  const cl=document.querySelector('.clouds svg'),mi=document.querySelector('.mistfx svg');
+  svgToImg(cl,{width:W,height:Math.round(H*0.6)},{width:'100%',height:'100%',display:'block'});
+  svgToImg(mi,{width:W,height:Math.round(H*0.3)},{width:'100%',height:'100%',display:'block'});
+})();
+
 /* ---------- зорі, сніг, політ (стабільні при зміні розміру й повному екрані) ---------- */
 const coarse=matchMedia('(pointer:coarse)').matches;
 const starC=$('stars'),snowC=$('snow'),sx=starC.getContext('2d'),nx=snowC.getContext('2d');
@@ -562,8 +584,8 @@ uk:{mark:'Командний тімбілдінг 2026',title1:'Новорічн
  avatarN:n=>'Персонаж '+n,roomReady:'Кімната зібрана',scan:'Скануйте QR-код камерою телефона або введіть код на сайті.',copyLink:'Скопіювати посилання',copied:'Посилання скопійовано',codeIs:c=>'Код кімнати: '+c,
  players:'Гравці',of:(a,b)=>a+' з '+b,hostTag:'ведучий',makeHost:'Зробити ведучим',hostIs:n=>'Ведучий: <b>'+n+'</b>',
  hostNote:'Ведучий не грає: він зачитує питання й натискає «Далі». Можна обрати себе або будь-кого з гравців.',
- eNameTaken:'Таке ім’я вже є в кімнаті. Додай щось, наприклад першу літеру прізвища.',pause:'Пауза',paused:'Гру поставлено на паузу',pausedWait:'Ведучий поставив гру на паузу. Таймер зупинено.',resume:'Продовжити',disband:'Розформувати кімнату',disbandSure:'Точно розформувати? Усі гравці вийдуть із кімнати.',closedByHost:'Ведучий розформував кімнату.',radio:'Чарівне радіо',radioOn:'Вимкнути музику',radioOff:'Увімкнути музику',readOnly:'Відлік почнеться, щойно ведучий натисне «Далі». Тоді можна буде відповідати.',stageGo:'Починаємо',
- start:'Почати гру',needPlayer:'Гравців поки немає: гра піде без команд, зручно для перевірки.',codeHint:'Або просто відскануй QR-код з екрана ведучого.',roomN:c=>'Кімната '+c,toHome:'На головну',backTo:c=>'Повернутися в кімнату '+c,joinTitle:'Як тебе звати',noPlayers:'У цій грі не було гравців',even:'Гравців розподілять на чотири доми порівну.',waitHost:'Чекаємо, поки ведучий почне гру',leave:'Вийти з кімнати',
+ eNameTaken:'Таке ім’я вже є в кімнаті. Додай щось, наприклад першу літеру прізвища.',pause:'Пауза',paused:'Гру поставлено на паузу',pausedWait:'Ведучий поставив гру на паузу. Таймер зупинено.',resume:'Продовжити',disband:'Розформувати кімнату',disbandSure:'Точно розформувати? Усі гравці вийдуть із кімнати.',closedByHost:'Ведучий розформував кімнату.',radio:'Новорічне радіо',radioOn:'Вимкнути новорічне радіо',radioOff:'Увімкнути новорічне радіо (SomaFM Christmas Lounge)',radioFail:'Радіо зараз недоступне. Спробуй пізніше.',readOnly:'Відлік почнеться, щойно ведучий натисне «Далі». Тоді можна буде відповідати.',stageGo:'Починаємо',
+ start:'Почати гру',needPlayer:'Гравців поки немає: гра піде без команд, зручно для перевірки.',codeHint:'Або просто відскануй QR-код з екрана ведучого.',enterCode:'Введи всі 6 символів коду.',roomN:c=>'Кімната '+c,toHome:'На головну',backTo:c=>'Повернутися в кімнату '+c,joinTitle:'Як тебе звати',noPlayers:'У цій грі не було гравців',even:'Гравців розподілять на чотири доми порівну.',waitHost:'Чекаємо, поки ведучий почне гру',leave:'Вийти з кімнати',
  data_loading:'Фото й дані для раундів завантажуються…',data_ready:'Фото й дані для раундів готові.',data_partial:'Частину фото не вдалося завантажити, ці раунди замінено запасними.',data_failed:'Фото й дані недоступні, гра використає запасні раунди без фото.',
  sorting:'Церемонія розподілу',toHouse:h=>'до дому <b>'+h+'</b>',stageN:n=>'Етап '+n,next:'Далі',startTimer:'Почати відлік',showAnswer:'Показати відповідь зараз',toResults:'До підсумків',
  waitNext:'Ведучий зараз продовжить',listen:'Слухайте ведучого. Відлік почнеться, щойно він натисне «Далі».',keyHint:'Пробіл або Enter — далі',
@@ -582,8 +604,8 @@ en:{mark:'Team building 2026',title1:'New Year',title2:'quiz',lead:'A winter eve
  avatarN:n=>'Character '+n,roomReady:'The room is ready',scan:'Scan the QR code with your phone camera or enter the code on the site.',copyLink:'Copy link',copied:'Link copied',codeIs:c=>'Room code: '+c,
  players:'Players',of:(a,b)=>a+' of '+b,hostTag:'host',makeHost:'Make host',hostIs:n=>'Host: <b>'+n+'</b>',
  hostNote:'The host doesn’t play: they read the questions and press “Next”. Pick yourself or any player.',
- eNameTaken:'That name is already in the room. Add something, like the first letter of your surname.',pause:'Pause',paused:'The game is paused',pausedWait:'The host paused the game. The timer is stopped.',resume:'Resume',disband:'Disband the room',disbandSure:'Disband for sure? Everyone will leave the room.',closedByHost:'The host disbanded the room.',radio:'Magic radio',radioOn:'Turn music off',radioOff:'Turn music on',readOnly:'The timer starts when the host presses “Next”. Then you can answer.',stageGo:'Let’s go',
- start:'Start the game',needPlayer:'No players yet: the game will run without houses, handy for a test.',codeHint:'Or just scan the QR code on the host’s screen.',roomN:c=>'Room '+c,toHome:'Back to start',backTo:c=>'Return to room '+c,joinTitle:'What’s your name',noPlayers:'There were no players in this game',even:'Players will be split evenly into four houses.',waitHost:'Waiting for the host to start the game',leave:'Leave the room',
+ eNameTaken:'That name is already in the room. Add something, like the first letter of your surname.',pause:'Pause',paused:'The game is paused',pausedWait:'The host paused the game. The timer is stopped.',resume:'Resume',disband:'Disband the room',disbandSure:'Disband for sure? Everyone will leave the room.',closedByHost:'The host disbanded the room.',radio:'Christmas radio',radioOn:'Turn the Christmas radio off',radioOff:'Turn on Christmas radio (SomaFM Christmas Lounge)',radioFail:'The radio is unavailable right now. Try again later.',readOnly:'The timer starts when the host presses “Next”. Then you can answer.',stageGo:'Let’s go',
+ start:'Start the game',needPlayer:'No players yet: the game will run without houses, handy for a test.',codeHint:'Or just scan the QR code on the host’s screen.',enterCode:'Enter all 6 characters of the code.',roomN:c=>'Room '+c,toHome:'Back to start',backTo:c=>'Return to room '+c,joinTitle:'What’s your name',noPlayers:'There were no players in this game',even:'Players will be split evenly into four houses.',waitHost:'Waiting for the host to start the game',leave:'Leave the room',
  data_loading:'Loading photos and data for the rounds…',data_ready:'Photos and data for the rounds are ready.',data_partial:'Some photos didn’t load, so those rounds were swapped for spare ones.',data_failed:'Photos and data are unavailable, so the game will use spare rounds without photos.',
  sorting:'Sorting ceremony',toHouse:h=>'joins <b>'+h+'</b>',stageN:n=>'Stage '+n,next:'Next',startTimer:'Start the timer',showAnswer:'Show the answer now',toResults:'See the results',
  waitNext:'The host will continue shortly',listen:'Listen to the host. The timer starts as soon as they press “Next”.',keyHint:'Space or Enter — next',
@@ -601,7 +623,7 @@ function applyStatic(){
   document.querySelectorAll('[data-i]').forEach(el=>el.textContent=t(el.dataset.i));
   document.querySelectorAll('[data-i-ph]').forEach(el=>el.placeholder=t(el.dataset.iPh));
   document.querySelectorAll('[data-i-label]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.iLabel)));
-  $('lang-uk').setAttribute('aria-pressed',lang==='uk');$('lang-en').setAttribute('aria-pressed',lang==='en');
+  const lb=$('lang-btn');lb.textContent=lang==='uk'?'UA':'EN';lb.setAttribute('aria-label',lang==='uk'?'Мова: українська. Натисни, щоб перемкнути на англійську':'Language: English. Tap to switch to Ukrainian');
   if(radioBtn){const on=radio&&radio.playing;radioBtn.setAttribute('aria-label',t(on?'radioOn':'radioOff'));radioBtn.title=t(on?'radioOn':'radioOff')}
   updFs();if(!$('conn').classList.contains('show'))$('conn').textContent=t('reconnecting');
 }
@@ -610,9 +632,9 @@ function setLang(l){
   applyStatic();
   if(lastErr.c)$('err-c').textContent=t(lastErr.c);
   if(lastStatus)setStatus(lastStatus.k,lastStatus.a);
-  keepScroll=true;viewKey='';render();
+  keepScroll=true;instant=true;viewKey='';render();instant=false;
 }
-$('lang-uk').onclick=()=>setLang('uk');$('lang-en').onclick=()=>setLang('en');
+$('lang-btn').onclick=()=>setLang(lang==='uk'?'en':'uk');
 
 /* ---------- повний екран ---------- */
 const fsBtn=$('fs'),docEl=document.documentElement;
@@ -777,6 +799,8 @@ async function lookRoom(code){
     joinNote=null;joinCode=code;setStatus(null);connect(code);render();
   }catch(e){joinNote='checkFail';if(joinCode===code)render();else setStatus('checkFail')}
 }
+$('find').onclick=()=>{if(codeIn.value.length<6){setStatus('enterCode');codeIn.focus();return}lookRoom(codeIn.value)};
+codeIn.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('find').click()}};
 codeIn.oninput=()=>{codeIn.value=codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);syncSlots();
   if(codeIn.value.length===6){codeIn.blur();lookRoom(codeIn.value)}else setStatus(null)};
 function toHome(){joinCode=null;joinNote=null;if(!me){closing=true;try{ws&&ws.close()}catch(e){}ws=null;wsCode=null;S=null}if(location.hash)history.replaceState(null,'',location.pathname);document.documentElement.classList.remove('via-link');sc.innerHTML='';viewKey='';render()}
@@ -795,10 +819,11 @@ const gamers=()=>S.players.filter(p=>p.pid!==S.hostPid);
 const usedTeams=()=>[...new Set(gamers().map(p=>p.team).filter(x=>x>=0))].sort((a,b)=>a-b);
 
 // Плавна зміна екрана: старий вміст згасає, новий з’являється з легким зсувом.
+let instant=false;
 function swap(html,bind){
   const tok=++swapTok;
   const apply=()=>{if(tok!==swapTok)return;sc.innerHTML=html;sc.classList.remove('out','in');void sc.offsetWidth;sc.classList.add('in');if(bind)bind()};
-  if(reduced||!sc.firstChild){apply();return}
+  if(reduced||instant||!sc.firstChild){apply();return}
   sc.classList.add('out');setTimeout(apply,170);
 }
 function preload(){(S.assets||[]).forEach(u=>{if(!preloaded.has(u)){preloaded.add(u);const i=new Image();i.decoding='async';i.src=u}})}
@@ -1148,30 +1173,13 @@ radioBtn.onclick=async()=>{
   radio.playing?radio.stop():radio.play();
   radioBtn.setAttribute('aria-pressed',radio.playing);radioBtn.setAttribute('aria-label',t(radio.playing?'radioOn':'radioOff'));radioBtn.title=t(radio.playing?'radioOn':'radioOff');
 };
+// Новорічне інтернет-радіо SomaFM «Christmas Lounge» (без реклами). Якщо один сервер недоступний — пробуємо наступний.
+const RADIO=['https://ice1.somafm.com/christmas-128-mp3','https://ice2.somafm.com/christmas-128-mp3','https://ice4.somafm.com/christmas-128-mp3','https://ice1.somafm.com/christmas-256-mp3'];
 async function makeRadio(){
-  let list=[];try{const r=await fetch('music/playlist.json',{cache:'no-store'});if(r.ok)list=await r.json()}catch(e){}
-  list=(Array.isArray(list)?list:[]).filter(x=>typeof x==='string'&&x);
-  if(list.length){
-    const au=new Audio();au.volume=0.25;au.preload='auto';let i=Math.floor(Math.random()*list.length);
-    const load=()=>{au.src='music/'+list[i]};au.onended=()=>{i=(i+1)%list.length;load();au.play().catch(()=>{})};au.onerror=()=>{i=(i+1)%list.length;load();au.play().catch(()=>{})};load();
-    return {playing:false,play(){au.play().catch(()=>{});this.playing=true},stop(){au.pause();this.playing=false}};
-  }
-  // запасний варіант: тиха «музична скринька» в мінорі, без жодних файлів
-  const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
-  const master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
-  const rev=ac.createConvolver();const len=ac.sampleRate*2.6,buf=ac.createBuffer(2,len,ac.sampleRate);
-  for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let k=0;k<len;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/len,3)}
-  rev.buffer=buf;const wet=ac.createGain();wet.gain.value=.45;rev.connect(wet);wet.connect(master);
-  const dry=ac.createGain();dry.gain.value=.6;dry.connect(master);
-  const hz=n=>440*Math.pow(2,(n-69)/12);
-  const CH=[[64,67,71,76],[60,64,67,72],[57,60,64,69],[59,63,66,71]];let step=0,next=0,timer=null;
-  function bell(n,tm,v){const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();o.type='sine';o2.type='sine';o.frequency.value=hz(n);o2.frequency.value=hz(n)*2.01;
-    const g2=ac.createGain();g2.gain.value=.25;o2.connect(g2);g2.connect(g);o.connect(g);g.connect(dry);g.connect(rev);
-    g.gain.setValueAtTime(0,tm);g.gain.linearRampToValueAtTime(v,tm+.01);g.gain.exponentialRampToValueAtTime(.0001,tm+2.2);o.start(tm);o2.start(tm);o.stop(tm+2.3);o2.stop(tm+2.3)}
-  function sched(){while(next<ac.currentTime+.4){const ch=CH[Math.floor(step/8)%4],pat=[0,1,2,3,2,1,2,3];
-      bell(ch[pat[step%8]]+(step%16>7&&step%8===3?12:0),next,.12);if(step%8===0)bell(ch[0]-24,next,.09);step++;next+=.36}}
-  return {playing:false,play(){ac.resume();next=ac.currentTime+.05;master.gain.cancelScheduledValues(ac.currentTime);master.gain.linearRampToValueAtTime(.5,ac.currentTime+1.5);timer=setInterval(sched,120);sched();this.playing=true},
-    stop(){master.gain.cancelScheduledValues(ac.currentTime);master.gain.linearRampToValueAtTime(0,ac.currentTime+.6);setTimeout(()=>{clearInterval(timer)},700);this.playing=false}};
+  const au=new Audio();au.preload='none';au.volume=0.3;let i=0;
+  au.onerror=()=>{if(++i<RADIO.length){au.src=RADIO[i];if(radio&&radio.playing)au.play().catch(()=>{})}else toast(t('radioFail'))};
+  au.src=RADIO[0];
+  return {playing:false,play(){au.play().catch(()=>{});this.playing=true},stop(){au.pause();this.playing=false}};
 }
 
 const VIEWS={lobby:lobbyView,sorting:sortView,stage:stageView,read:readView,question:questionView,reveal:revealView,final:finalView};
