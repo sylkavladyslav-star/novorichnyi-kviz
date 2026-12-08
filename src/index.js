@@ -53,7 +53,7 @@ export class Room {
   async load() {
     if (this.room === null) {
       this.room = (await this.ctx.storage.get('room')) || false;
-      if (this.room && !this.room.paused && this.room.phase === 'question') this.schedule();
+      if (this.room && !this.room.paused && ['question', 'read'].includes(this.room.phase) && this.room.deadline) this.schedule();
     }
     return this.room;
   }
@@ -216,6 +216,13 @@ export class Room {
         this.changed(true);
         break;
       }
+      case 'draft': {
+        if (r.phase !== 'question' || m.si !== r.si || !s.pid) break;
+        const q = r.seq[r.si]; if (q.type !== 'rank') break;
+        const ids = q.items.map(x => x.id); const ord = Array.isArray(m.order) ? m.order.map(String) : [];
+        if (ord.length === ids.length && ids.every(id => ord.includes(id))) (r.drafts ||= {})[s.pid] = ord;
+        break;
+      }
       case 'answer': this.answer(s.pid, m); break;
       case 'again': {
         if (this.canControl(s.pid) && r.phase === 'final') this.toLobby();
@@ -255,6 +262,7 @@ export class Room {
       }
       this.goTo(0);
     } else if (r.phase === 'question') this.doReveal();
+    else if (r.phase === 'read' && !r.paused) this.startQuestion();
   }
 
   goTo(i) {
@@ -262,7 +270,9 @@ export class Room {
     if (i >= r.seq.length) { r.awards = computeAwards(this.gamers()); r.phase = 'final'; r.si = r.seq.length; r.deadline = 0; r.dur = 0; r.reveal = null; return this.changed(true); }
     r.si = i; r.answers = {}; r.atimes = {}; r.reveal = null; r.deadline = 0; r.dur = 0;
     r.phase = r.seq[i].kind === 'stage' ? 'stage' : r.seq[i].kind === 'result' ? 'result' : 'read';
+    if (r.phase === 'read') { r.dur = this.autoDelay(r.seq[i]); r.deadline = Date.now() + r.dur; }
     this.changed(true);
+    if (r.phase === 'read') this.schedule();
   }
 
   async next() {
@@ -280,11 +290,21 @@ export class Room {
       return;
     }
     if (r.phase === 'stage' || r.phase === 'reveal' || r.phase === 'result') this.goTo(r.si + 1);
-    else if (r.phase === 'read') {
-      const q = r.seq[r.si];
-      r.phase = 'question'; r.answers = {}; r.dur = q.time; r.deadline = Date.now() + q.time;
-      this.changed(true); this.schedule();
-    }
+    else if (r.phase === 'read') this.startQuestion();
+  }
+
+  startQuestion() {
+    const r = this.room; const q = r.seq[r.si];
+    r.phase = 'question'; r.answers = {}; r.drafts = {}; r.dur = q.time; r.deadline = Date.now() + q.time;
+    this.changed(true); this.schedule();
+  }
+
+  // Скільки чекати, перш ніж відлік запуститься сам: відео етапу 2 — поки триває сцена, бліц — 2 с, решта — 7 с
+  autoDelay(q) {
+    const m = /^yt:[\w-]+@(\d+)-(\d+)$/.exec(q.img || '');
+    if (q.stage === 2 && m) return (Number(m[2]) - Number(m[1])) * 1000 + 1500;
+    if (q.stage === 6) return 2000;
+    return 7000;
   }
 
   answer(pid, m) {
@@ -301,8 +321,8 @@ export class Room {
     }
     (r.atimes ||= {})[pid] = Math.max(0, Date.now() - (r.deadline - r.dur));
     this.changed();
-    const online = this.gamers().filter(p => p.online);
-    if (online.length && online.every(p => r.answers[p.pid] !== undefined)) {
+    const all = this.gamers();
+    if (all.length && all.every(p => r.answers[p.pid] !== undefined)) {
       clearTimeout(this.timer); this.timer = setTimeout(() => { if (this.room && this.room.phase === 'question' && !this.room.paused) this.doReveal(); }, 1200);
     }
   }
@@ -310,6 +330,7 @@ export class Room {
   doReveal() {
     const r = this.room; clearTimeout(this.timer);
     const q = r.seq[r.si]; const gained = {}; const teamGained = [0, 0, 0, 0];
+    if (q.type === 'rank') for (const p of this.gamers()) if (r.answers[p.pid] === undefined && r.drafts && r.drafts[p.pid]) r.answers[p.pid] = r.drafts[p.pid];
     for (const p of this.gamers()) {
       const a = r.answers[p.pid]; let pts = 0;
       if (q.type === 'choice') { if (a === q.correct) pts = 1; }
@@ -362,7 +383,7 @@ export class Room {
     const assets = r.phase === 'lobby' ? [] : r.seq.flatMap(x => [x.img, ...(x.items || []).map(i => i.img)]).filter(u => u && !u.startsWith('yt:') && !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u));
     return {
       code: r.code, phase: r.phase, ownerPid: r.ownerPid, hostPid: r.hostPid, dataStatus: r.dataStatus,
-      players: r.players.map(({ pid, name, avatar, team, score, online }) => ({ pid, name, avatar, team, score, online })),
+      players: r.players.map(({ pid, name, avatar, team, score, online, st }) => ({ pid, name, avatar, team, score, online, ss: (st && st.s) || {} })),
       teamScores, si: r.si, seqLen: r.seq.length, card,
       remaining: r.paused ? (r.pauseLeft || 0) : (r.deadline ? Math.max(0, r.deadline - Date.now()) : 0), duration: r.dur || 0, paused: !!r.paused,
       answered: r.phase === 'question' ? Object.keys(r.answers) : [],

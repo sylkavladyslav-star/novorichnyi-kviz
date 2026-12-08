@@ -1,15 +1,15 @@
 // Усі питання квізу. Редагуй тут: текст українською (uk) і англійською (en).
 // У питаннях з варіантами ПРАВИЛЬНА відповідь завжди ПЕРША — у грі варіанти перемішуються.
 
-export const TIME = { quiz: 30000, next: 30000, rank: 60000, tf: 20000, blitz: 15000 };
+export const TIME = { quiz: 30000, next: 30000, rank: 60000, tf: 15000, blitz: 10000 };
 
 export const STAGES = [
   { title: { uk: 'Етап 1. Квіз', en: 'Stage 1. Quiz' },
     rules: { uk: 'Ведучий зачитує питання, а ви бачите його на своїх телефонах. Щойно він натисне «Далі», запуститься таймер на 30 секунд — обери одну відповідь із чотирьох. Відповідаєш сам за себе, але бали йдуть твоєму факультету: 1 бал за кожну правильну відповідь. 10 питань, від легких до складних.',
              en: 'The host reads each question and you see it on your phone. When they press “Next”, a 30-second timer starts — pick one answer out of four. You answer on your own, but the points go to your house: 1 point per correct answer. 10 questions, from easy to hard.' } },
   { title: { uk: 'Етап 2. Що станеться далі?', en: 'Stage 2. What happens next?' },
-    rules: { uk: 'Зараз на екрані ведучого буде сцена з фільму. Дивіться її до кінця: відео саме зупиниться на найцікавішому. Звуку може не бути, тож стежте за субтитрами. Потім у вас 30 секунд, щоб обрати, що станеться далі. У відповіді покажемо продовження сцени. 1 бал за правильну відповідь, 5 сцен.',
-             en: 'A scene from the film will play on the host’s screen. Watch it to the end: the video stops right at the best moment. There may be no sound, so follow the subtitles. Then you have 30 seconds to pick what happens next. The answer shows how the scene continues. 1 point per correct answer, 5 scenes.' } },
+    rules: { uk: 'Спершу на екрані ведучого — 15 секунд сцени з фільму. Дивіться уважно: відео зупиниться на найцікавішому, і тоді з’явиться питання. Звуку може не бути, тож стежте за субтитрами. На відповідь 30 секунд, а потім покажемо, що було далі. 1 бал за правильну відповідь, 5 сцен.',
+             en: 'First, 15 seconds of a film scene play on the host’s screen. Watch closely: the video stops at the best moment and then the question appears. There may be no sound, so follow the subtitles. You have 30 seconds to answer, then we show what happened next. 1 point per correct answer, 5 scenes.' } },
   { title: { uk: 'Етап 3. Розстав по порядку', en: 'Stage 3. Put them in order' },
     rules: { uk: 'На телефоні з’являться чотири картки. Перетягни їх пальцем або стрілками в правильному порядку — на це хвилина. За кожну картку на своєму місці 0,5 бала, тож за повністю правильний порядок — 2 бали. 4 раунди.',
              en: 'Four cards appear on your phone. Drag them with your finger or the arrows into the right order — you have one minute. Each card in the right place is worth 0.5 points, so a perfect order earns 2. 4 rounds.' } },
@@ -17,11 +17,11 @@ export const STAGES = [
     rules: { uk: 'На екрані смішна карикатура на відому сцену, але щось у ній пішло зовсім не так. Згадайте, як усе було у фільмі насправді, і оберіть правильний варіант. 30 секунд, 1 бал за правильну відповідь. 5 сцен.',
              en: 'The screen shows a funny caricature of a famous scene, but something in it went very wrong. Remember what really happened in the film and pick the right option. 30 seconds, 1 point per correct answer. 5 scenes.' } },
   { title: { uk: 'Етап 5. Правда чи міф?', en: 'Stage 5. Truth or myth?' },
-    rules: { uk: 'Ведучий читає факт про зйомки фільмів, а ви вирішуєте: це правда чи міф? Лише два варіанти, але 20 секунд на роздуми. 1 бал за правильну відповідь. 10 фактів.',
-             en: 'The host reads a fact about making the films, and you decide: truth or myth? Only two options and 20 seconds to think. 1 point per correct answer. 10 facts.' } },
+    rules: { uk: 'Ведучий читає факт про зйомки фільмів, а ви вирішуєте: це правда чи міф? Лише два варіанти й 15 секунд на роздуми. 1 бал за правильну відповідь. 10 фактів.',
+             en: 'The host reads a fact about making the films, and you decide: truth or myth? Just two options and 15 seconds to think. 1 point per correct answer. 10 facts.' } },
   { title: { uk: 'Етап 6. Бліц', en: 'Stage 6. Blitz' },
-    rules: { uk: 'Швидкі питання одне за одним: лише 15 секунд на кожне, тож не думайте довго. 1 бал за правильну відповідь. 10 питань.',
-             en: 'Quick questions one after another: just 15 seconds each, so don’t overthink. 1 point per correct answer. 10 questions.' } },
+    rules: { uk: 'Швидкі питання одне за одним: таймер стартує сам через 2 секунди, і на відповідь лише 10 секунд. Не думайте довго! 1 бал за правильну відповідь. 10 питань.',
+             en: 'Quick questions one after another: the timer starts by itself after 2 seconds, and you have just 10 seconds to answer. Don’t overthink! 1 point per correct answer. 10 questions.' } },
 ];
 
 const Q = (uk, en, ...o) => ({ q: { uk, en }, o: o.map(([u, e]) => ({ uk: u, en: e })) });
@@ -114,12 +114,12 @@ export const ACTORS = [
 export const RANK_ROUNDS = [
   { type: 'static', answer: 'media/3-4.jpg',
     title: { uk: 'Розстав факультети за балами наприкінці першого року Гаррі (після бонусів Дамблдора)', en: 'Rank the houses by points at the end of Harry’s first year (after Dumbledore’s bonus points)' },
-    top: { uk: 'Найбільше балів', en: 'Most points' }, bottom: { uk: 'Найменше балів', en: 'Fewest points' },
+    top: { uk: 'Найменше балів', en: 'Fewest points' }, bottom: { uk: 'Найбільше балів', en: 'Most points' },
     items: [
-      { name: { uk: 'Ґрифіндор', en: 'Gryffindor' }, value: { uk: '482 бали', en: '482 points' } },
-      { name: { uk: 'Слизерин', en: 'Slytherin' }, value: { uk: '472 бали', en: '472 points' } },
-      { name: { uk: 'Рейвенклов', en: 'Ravenclaw' }, value: { uk: '426 балів', en: '426 points' } },
       { name: { uk: 'Гафелпаф', en: 'Hufflepuff' }, value: { uk: '352 бали', en: '352 points' } },
+      { name: { uk: 'Рейвенклов', en: 'Ravenclaw' }, value: { uk: '426 балів', en: '426 points' } },
+      { name: { uk: 'Слизерин', en: 'Slytherin' }, value: { uk: '472 бали', en: '472 points' } },
+      { name: { uk: 'Ґрифіндор', en: 'Gryffindor' }, value: { uk: '482 бали', en: '482 points' } },
     ] },
   { type: 'static', answer: 'media/3-1.jpg',
     title: { uk: 'Розстав події першого року Гаррі в Гоґвортсі за порядком', en: 'Put the events of Harry’s first year at Hogwarts in order' },
