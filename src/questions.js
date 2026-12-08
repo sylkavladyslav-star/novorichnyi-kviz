@@ -5,8 +5,8 @@ export const TIME = { quiz: 30000, next: 30000, rank: 60000, tf: 15000, blitz: 1
 
 export const STAGES = [
   { title: { uk: 'Етап 1. Квіз', en: 'Stage 1. Quiz' },
-    rules: { uk: 'Ведучий зачитує питання, а ви бачите його на своїх телефонах. Щойно він натисне ▶ (або за кілька секунд саме), запуститься таймер на 30 секунд — обери одну відповідь із чотирьох. Відповідаєш сам за себе, але бали йдуть твоєму факультету: 1 бал за кожну правильну відповідь. 10 питань, від легких до складних.',
-             en: 'The host reads each question and you see it on your phone. When they press “Next”, a 30-second timer starts — pick one answer out of four. You answer on your own, but the points go to your house: 1 point per correct answer. 10 questions, from easy to hard.' } },
+    rules: { uk: 'Ведучий читає питання, а ви бачите його на телефоні. Коли піде таймер, у вас 30 секунд, щоб обрати відповідь. Кожна правильна — 1 бал вашому факультету. 10 питань, від легких до складних.',
+             en: 'The host reads the question and you see it on your phone. When the timer starts, you have 30 seconds to pick an answer. Each correct one is 1 point for your house. 10 questions, from easy to hard.' } },
   { title: { uk: 'Етап 2. Що станеться далі?', en: 'Stage 2. What happens next?' },
     rules: { uk: 'Попкорн готовий? 🍿 Зараз на екрані ведучого буде сцена з фільму, і вона обірветься на найцікавішому місці! Коли відео зупиниться, з’явиться питання: що станеться далі? Звуку може не бути, тож стежте за субтитрами. 30 секунд на роздуми, а потім покажемо, як усе було насправді. 1 бал за кожне влучне передбачення!',
              en: 'Popcorn ready? 🍿 A film scene is about to play on the host’s screen, and it cuts off right at the best moment! When the video stops, the question appears: what happens next? There may be no sound, so follow the subtitles. 30 seconds to think, then we show how it really went. 1 point for every spot-on prediction!' } },
