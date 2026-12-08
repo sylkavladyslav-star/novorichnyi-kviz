@@ -1,5 +1,5 @@
 // Новорічний квіз — сервер кімнат (Cloudflare Worker + Durable Object)
-import { TIME, STAGES, STAGE1, STAGE1_SPARE, STAGE2, ACTORS, RANK_ROUNDS, RANK_SPARE } from './questions.js';
+import { TIME, STAGES, STAGE1, STAGE1_SPARE, STAGE2, STAGE4, STAGE5, STAGE6, ACTORS, RANK_ROUNDS, RANK_SPARE } from './questions.js';
 import { MEDIA } from './media.js';
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -228,7 +228,7 @@ export class Room {
   startSorting() {
     const r = this.room; const ps = shuffle(this.gamers()); const n = ps.length;
     const teams = shuffle([0, 1, 2, 3]).slice(0, Math.min(4, n));
-    r.players.forEach(p => { p.team = -1; p.score = 0; });
+    r.players.forEach(p => { p.team = -1; p.score = 0; p.st = null; }); r.awards = null;
     ps.forEach((p, i) => { p.team = teams[i % teams.length]; });
     r.sortOrder = ps.map(p => p.pid);
     r.seq = []; r.si = -1; r.answers = {}; r.reveal = null;
@@ -259,8 +259,8 @@ export class Room {
 
   goTo(i) {
     const r = this.room; clearTimeout(this.timer);
-    if (i >= r.seq.length) { r.phase = 'final'; r.si = r.seq.length; r.deadline = 0; r.dur = 0; r.reveal = null; return this.changed(true); }
-    r.si = i; r.answers = {}; r.reveal = null; r.deadline = 0; r.dur = 0;
+    if (i >= r.seq.length) { r.awards = computeAwards(this.gamers()); r.phase = 'final'; r.si = r.seq.length; r.deadline = 0; r.dur = 0; r.reveal = null; return this.changed(true); }
+    r.si = i; r.answers = {}; r.atimes = {}; r.reveal = null; r.deadline = 0; r.dur = 0;
     r.phase = r.seq[i].kind === 'stage' ? 'stage' : r.seq[i].kind === 'result' ? 'result' : 'read';
     this.changed(true);
   }
@@ -299,6 +299,7 @@ export class Room {
       if (ord.length !== ids.length || !ids.every(id => ord.includes(id))) return;
       r.answers[pid] = ord;
     }
+    (r.atimes ||= {})[pid] = Math.max(0, Date.now() - (r.deadline - r.dur));
     this.changed();
     const online = this.gamers().filter(p => p.online);
     if (online.length && online.every(p => r.answers[p.pid] !== undefined)) {
@@ -314,6 +315,18 @@ export class Room {
       if (q.type === 'choice') { if (a === q.correct) pts = 1; }
       else if (Array.isArray(a)) a.forEach((id, i) => { if (id === q.correct[i]) pts += 0.5; });
       p.score += pts; gained[p.pid] = pts; if (p.team >= 0) teamGained[p.team] += pts;
+      // статистика для номінацій
+      const st = (p.st ||= { c: 0, ft: 0, fn: 0, run: 0, best: 0, late: 0, first: 0, s: {} });
+      const t = (r.atimes || {})[p.pid]; const ok = q.type === 'choice' ? pts === 1 : pts >= 2;
+      st.s[q.stage] = (st.s[q.stage] || 0) + pts;
+      if (a !== undefined && t !== undefined && r.dur - t < 5000) st.late++;
+      if (ok) { st.c++; if (t !== undefined && q.type === 'choice') { st.ft += t; st.fn++; } st.run++; st.best = Math.max(st.best, st.run); }
+      else st.run = 0;
+    }
+    { // хто першим відповів правильно
+      let fp = null, ft = Infinity;
+      for (const p of this.gamers()) { const t = (r.atimes || {})[p.pid]; if (gained[p.pid] > 0 && t !== undefined && t < ft) { ft = t; fp = p; } }
+      if (fp) fp.st.first++;
     }
     r.stageGain = r.stageGain || {}; const sg = (r.stageGain[q.stage] ||= [0, 0, 0, 0]); teamGained.forEach((v, i) => { sg[i] += v; });
     r.reveal = { correct: q.correct, values: q.values || null, fact: q.fact || null, answer: q.answer || null, gained, teamGained, answers: r.answers };
@@ -332,7 +345,7 @@ export class Room {
   toLobby() {
     const r = this.room; clearTimeout(this.timer);
     Object.assign(r, { phase: 'lobby', seq: [], si: -1, answers: {}, reveal: null, deadline: 0, dur: 0, sortOrder: [], paused: false, pauseLeft: null });
-    r.players.forEach(p => { p.team = -1; p.score = 0; });
+    r.players.forEach(p => { p.team = -1; p.score = 0; p.st = null; }); r.awards = null;
     this.changed(true);
   }
 
@@ -354,7 +367,7 @@ export class Room {
       remaining: r.paused ? (r.pauseLeft || 0) : (r.deadline ? Math.max(0, r.deadline - Date.now()) : 0), duration: r.dur || 0, paused: !!r.paused,
       answered: r.phase === 'question' ? Object.keys(r.answers) : [],
       reveal: r.phase === 'reveal' ? r.reveal : null,
-      sortOrder: r.sortOrder || [], assets, stageGain: r.stageGain || {}, sortElapsed: r.phase === 'sorting' && r.sortAt ? Date.now() - r.sortAt : 0,
+      sortOrder: r.sortOrder || [], assets, stageGain: r.stageGain || {}, stageCount: STAGES.length, awards: r.phase === 'final' ? (r.awards || {}) : null, sortElapsed: r.phase === 'sorting' && r.sortAt ? Date.now() - r.sortAt : 0,
     };
   }
 
@@ -428,6 +441,44 @@ function rankQ(def, d, used) {
     items: mixRank(s, correct).map(a => ({ id: a.id, name: a.name, actor: a.actor, img: a.img })),
   };
 }
+// Номінації: кожен гравець отримує одну — ту, де він найсильніший серед усіх.
+const AWARDS = ['eye', 'snitch', 'spells', 'seer', 'timeturner', 'truth', 'felix', 'first', 'last', 'captain'];
+function computeAwards(players) {
+  const S = p => p.st || { c: 0, ft: 0, fn: 0, best: 0, late: 0, first: 0, s: {} };
+  const teamMax = {}; players.forEach(p => { teamMax[p.team] = Math.max(teamMax[p.team] || 0, p.score); });
+  const metric = {
+    eye: p => S(p).c,
+    snitch: p => S(p).fn >= 3 ? 1e6 - S(p).ft / S(p).fn : 0,
+    spells: p => S(p).s[1] || 0,
+    seer: p => S(p).s[2] || 0,
+    timeturner: p => S(p).s[3] || 0,
+    truth: p => (S(p).s[4] || 0) + (S(p).s[5] || 0),
+    felix: p => S(p).best,
+    first: p => S(p).first,
+    last: p => S(p).late,
+    captain: p => teamMax[p.team] ? p.score / teamMax[p.team] + p.score / 1000 : 0,
+  };
+  const ranked = {}; AWARDS.forEach(id => { ranked[id] = [...players].sort((a, b) => metric[id](b) - metric[id](a)); });
+  const out = {}; const count = {};
+  // 1) у кожній номінації — найкращий гравець, якщо в нього є хоч якийсь результат
+  for (const id of AWARDS) {
+    const p = ranked[id].find(x => !out[x.pid] && metric[id](x) > 0);
+    if (p) { out[p.pid] = { id, rank: 1 }; count[id] = 1; }
+  }
+  // 2) решті — номінація, де вони стоять найвище
+  for (const p of players) {
+    if (out[p.pid]) continue;
+    let best = null, bestPos = Infinity;
+    for (const id of AWARDS) {
+      const pos = ranked[id].indexOf(p) - (metric[id](p) > 0 ? 0 : players.length) * -1;
+      const score = pos + (count[id] || 0) * 0.01;
+      if (score < bestPos) { bestPos = score; best = id; }
+    }
+    out[p.pid] = { id: best, rank: ranked[best].indexOf(p) + 1 }; count[best] = (count[best] || 0) + 1;
+  }
+  return out;
+}
+
 function buildSequence(d) {
   const stage = n => ({ kind: 'stage', stage: n, title: STAGES[n - 1].title, rules: STAGES[n - 1].rules });
   const seq = [];
@@ -440,7 +491,10 @@ function buildSequence(d) {
   const used = new Set();
   let spare = 0;
   const s3 = RANK_ROUNDS.map(def => rankQ(def, d, used) || rankQ(RANK_SPARE[spare++ % RANK_SPARE.length], d, used));
-  [[1, s1, TIME.quiz], [2, s2, TIME.next], [3, s3, TIME.rank]].forEach(([n, qs, time]) => {
+  const s4 = STAGE4.map(src => choiceQ(src, {}));
+  const s5 = STAGE5.map(src => choiceQ(src, {}));
+  const s6 = STAGE6.map(src => choiceQ(src, {}));
+  [[1, s1, TIME.quiz], [2, s2, TIME.next], [3, s3, TIME.rank], [4, s4, TIME.quiz], [5, s5, TIME.tf], [6, s6, TIME.blitz]].forEach(([n, qs, time]) => {
     seq.push(stage(n));
     qs.forEach((q, i) => {
       const key = n + '-' + (n === 1 ? String(i + 1).padStart(2, '0') : String(i + 1));

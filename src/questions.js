@@ -1,7 +1,7 @@
 // Усі питання квізу. Редагуй тут: текст українською (uk) і англійською (en).
 // У питаннях з варіантами ПРАВИЛЬНА відповідь завжди ПЕРША — у грі варіанти перемішуються.
 
-export const TIME = { quiz: 30000, next: 30000, rank: 60000 };
+export const TIME = { quiz: 30000, next: 30000, rank: 60000, tf: 20000, blitz: 15000 };
 
 export const STAGES = [
   { title: { uk: 'Етап 1. Квіз', en: 'Stage 1. Quiz' },
@@ -13,6 +13,15 @@ export const STAGES = [
   { title: { uk: 'Етап 3. Розстав по порядку', en: 'Stage 3. Put them in order' },
     rules: { uk: 'На телефоні з’являться чотири картки. Перетягни їх пальцем або стрілками в правильному порядку — на це хвилина. За кожну картку на своєму місці 0,5 бала, тож за повністю правильний порядок — 2 бали. 4 раунди.',
              en: 'Four cards appear on your phone. Drag them with your finger or the arrows into the right order — you have one minute. Each card in the right place is worth 0.5 points, so a perfect order earns 2. 4 rounds.' } },
+  { title: { uk: 'Етап 4. Що було насправді?', en: 'Stage 4. What really happened?' },
+    rules: { uk: 'На екрані смішна карикатура на відому сцену, але щось у ній пішло зовсім не так. Згадайте, як усе було у фільмі насправді, і оберіть правильний варіант. 30 секунд, 1 бал за правильну відповідь. 5 сцен.',
+             en: 'The screen shows a funny caricature of a famous scene, but something in it went very wrong. Remember what really happened in the film and pick the right option. 30 seconds, 1 point per correct answer. 5 scenes.' } },
+  { title: { uk: 'Етап 5. Правда чи міф?', en: 'Stage 5. Truth or myth?' },
+    rules: { uk: 'Ведучий читає факт про зйомки фільмів, а ви вирішуєте: це правда чи міф? Лише два варіанти, але 20 секунд на роздуми. 1 бал за правильну відповідь. 10 фактів.',
+             en: 'The host reads a fact about making the films, and you decide: truth or myth? Only two options and 20 seconds to think. 1 point per correct answer. 10 facts.' } },
+  { title: { uk: 'Етап 6. Бліц', en: 'Stage 6. Blitz' },
+    rules: { uk: 'Швидкі питання одне за одним: лише 15 секунд на кожне, тож не думайте довго. 1 бал за правильну відповідь. 10 питань.',
+             en: 'Quick questions one after another: just 15 seconds each, so don’t overthink. 1 point per correct answer. 10 questions.' } },
 ];
 
 const Q = (uk, en, ...o) => ({ q: { uk, en }, o: o.map(([u, e]) => ({ uk: u, en: e })) });
@@ -144,4 +153,51 @@ export const RANK_SPARE = [
       { name: { uk: 'Втеча Сіріуса Блека з Азкабану', en: 'Sirius Black escapes from Azkaban' }, value: { uk: '3 курс', en: 'Year 3' } },
       { name: { uk: 'Турнір трьох чарівників', en: 'The Triwizard Tournament' }, value: { uk: '4 курс', en: 'Year 4' } },
     ] },
+];
+
+// Етап 4 — «Що було насправді?». media — смішна карикатура (малюєш у Gemini), answer — необов’язкова «справжня» картинка.
+export const STAGE4 = [
+  { ...F(3, 'Як Геґрід насправді увійшов до хатини на скелі?', 'How did Hagrid really get into the hut on the rock?',
+      ['Через камін', 'Through the fireplace'], ['Ліз у вікно', 'Climbed in through the window'], ['Виламав двері', 'Knocked the door down'], ['Дурслі самі йому відчинили', 'The Dursleys let him in']),
+    media: 'media/4-1.webp', answer: 'media/4-1-a.webp' },
+  { ...F(2, 'Хто насправді прогнав дементора в потязі?', 'Who really drove the Dementor away on the train?',
+      ['Гаррі', 'Harry'], ['Люпин', 'Lupin'], ['Дамблдор', 'Dumbledore'], ['Герміона', 'Hermione']),
+    media: 'media/4-2.webp', answer: 'media/4-2-a.webp' },
+  { ...F(4, 'Як Фред і Джордж насправді покинули Гоґвортс?', 'How did Fred and George really leave Hogwarts?',
+      ['Перенеслися через камін', 'Through the Floo network'], ['Пішли через таємний хід', 'Through a secret passage'], ['Їх виключила Амбридж', 'Umbridge expelled them'], ['Полетіли на мітлах під феєрверки', 'Flew off on broomsticks amid fireworks']),
+    media: 'media/4-3.webp', answer: 'media/4-3-a.webp' },
+  { ...F(1, 'На кого насправді перетворились Гаррі й Рон після оборотного зілля?', 'Who did Harry and Ron really turn into with Polyjuice Potion?',
+      ['На Креба і Ґойла', 'Crabbe and Goyle'], ['На Фреда й Джорджа', 'Fred and George'], ['На Драко й Блейза', 'Draco and Blaise'], ['На Персі й Олівера', 'Percy and Oliver']),
+    media: 'media/4-4.webp', answer: 'media/4-4-a.webp' },
+  { ...F(2, 'З ким Невіл насправді танцював на Різдвяному балу?', 'Who did Neville really dance with at the Yule Ball?',
+      ['З Луною', 'Luna'], ['З Джинні', 'Ginny'], ['З Парваті', 'Parvati'], ['З Герміоною', 'Hermione']),
+    media: 'media/4-5.webp', answer: 'media/4-5-a.webp' },
+];
+
+// Етап 5 — «Правда чи міф?» (20 секунд). fact показується після відповіді.
+export const STAGE5 = [
+  { ...F(1, 'Деніел Редкліф за час зйомок «зносив» близько 160 пар окулярів.', 'Daniel Radcliffe went through around 160 pairs of glasses during filming.', ['Правда', 'Truth'], ['Міф', 'Myth']), fact: { uk: 'Правда: окуляри постійно ламались і губились, тож їх доводилось замінювати.', en: 'Truth: the glasses kept breaking and getting lost, so they were constantly replaced.' } },
+  { ...F(2, 'Емма Вотсон спершу пробувалась на роль Джинні.', 'Emma Watson first auditioned for the role of Ginny.', ['Правда', 'Truth'], ['Міф', 'Myth']), fact: { uk: 'Міф: Емма одразу пробувалась на роль Герміони.', en: 'Myth: Emma auditioned for Hermione from the start.' } },
+  { ...F(1, 'Гедвіґу грало декілька сов.', 'Hedwig was played by several owls.', ['Правда', 'Truth'], ['Міф', 'Myth']), fact: { uk: 'Правда: роль ділили кілька полярних сов, а головною була сова на ім’я Ґізмо.', en: 'Truth: several snowy owls shared the role, with one called Gizmo as the lead.' } },
+  { ...F(2, 'Майкл Ґембон грав Дамблдора в усіх фільмах.', 'Michael Gambon played Dumbledore in every film.', ['Правда', 'Truth'], ['Міф', 'Myth']), fact: { uk: 'Міф: у перших двох фільмах Дамблдора грав Річард Гарріс.', en: 'Myth: Richard Harris played Dumbledore in the first two films.' } },
+  { ...F(1, 'У першому фільмі над Великою залою висіли справжні свічки на нитках.', 'In the first film, real candles hung on strings above the Great Hall.', ['Правда', 'Truth'], ['Міф', 'Myth']), fact: { uk: 'Правда: але вогонь перепалював нитки, свічки падали, тож згодом їх домальовували на комп’ютері.', en: 'Truth: but the flames burned through the strings and the candles fell, so later they were added digitally.' } },
+  { ...F(2, 'Алан Рікман до виходу останньої книги нічого не знав про таємницю Снейпа.', 'Alan Rickman knew nothing about Snape’s secret until the last book came out.', ['Правда', 'Truth'], ['Міф', 'Myth']), fact: { uk: 'Міф: Джоан Ролінґ розповіла йому головну таємницю Снейпа ще на початку зйомок.', en: 'Myth: J.K. Rowling told him Snape’s key secret early on in filming.' } },
+  { ...F(1, 'У деяких сценах Геґріда грав колишній регбіст.', 'In some scenes Hagrid was played by a former rugby player.', ['Правда', 'Truth'], ['Міф', 'Myth']), fact: { uk: 'Правда: дублером Геґріда був регбіст Мартін Бейфілд у великому костюмі.', en: 'Truth: his body double was rugby player Martin Bayfield in a huge suit.' } },
+  { ...F(2, 'Добі у фільмах озвучувала жінка.', 'Dobby was voiced by a woman in the films.', ['Правда', 'Truth'], ['Міф', 'Myth']), fact: { uk: 'Міф: Добі озвучив актор Тобі Джонс.', en: 'Myth: Dobby was voiced by actor Toby Jones.' } },
+  { ...F(1, 'У Гаррі у фільмах сині очі, бо Деніелу Редкліфу не підійшли зелені контактні лінзи.', 'Harry has blue eyes in the films because green contact lenses didn’t suit Daniel Radcliffe.', ['Правда', 'Truth'], ['Міф', 'Myth']), fact: { uk: 'Правда: від лінз у Деніела почалось подразнення очей, тож від них відмовились.', en: 'Truth: the lenses irritated Daniel’s eyes, so they were dropped.' } },
+  { ...F(2, 'Золотий снич знімали як справжній літаючий реквізит на тонких нитках.', 'The Golden Snitch was filmed as a real flying prop on thin strings.', ['Правда', 'Truth'], ['Міф', 'Myth']), fact: { uk: 'Міф: снич у польоті повністю намальований на комп’ютері.', en: 'Myth: the flying Snitch is entirely computer-generated.' } },
+];
+
+// Етап 6 — бліц (15 секунд).
+export const STAGE6 = [
+  { ...F(2, 'Як звати кота Герміони?', 'What is the name of Hermione’s cat?', ['Місіс Норріс', 'Mrs Norris'], ['Криволапик', 'Crookshanks'], ['Бакбік', 'Buckbeak'], ['Трев', 'Trevor']) },
+  { ...F(4, 'Яке заклинання обеззброює суперника?', 'Which spell disarms an opponent?', ['Ступефай', 'Stupefy'], ['Люмос', 'Lumos'], ['Акціо', 'Accio'], ['Експеліармус', 'Expelliarmus']) },
+  { ...F(2, 'Як звати фенікса Дамблдора?', 'What is the name of Dumbledore’s phoenix?', ['Гедвіґа', 'Hedwig'], ['Фоукс', 'Fawkes'], ['Норберт', 'Norbert'], ['Ерол', 'Errol']) },
+  { ...F(1, 'Як звати пса Геґріда?', 'What is the name of Hagrid’s dog?', ['Ікло', 'Fang'], ['Рекс', 'Rex'], ['Бобік', 'Bobik'], ['Барон', 'Baron']) },
+  { ...F(3, 'Скільки братів у Рона?', 'How many brothers does Ron have?', ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']) },
+  { ...F(3, 'Що відкриває заклинання «Алогомора»?', 'What does the “Alohomora” spell open?', ['Портали', 'Portals'], ['Книги', 'Books'], ['Замки', 'Locks'], ['Таємні кімнати', 'Secret rooms']) },
+  { ...F(4, 'Хто викладає зілля в перших фільмах?', 'Who teaches Potions in the early films?', ['Макґонеґел', 'McGonagall'], ['Флитвік', 'Flitwick'], ['Люпин', 'Lupin'], ['Снейп', 'Snape']) },
+  { ...F(4, 'Яке зілля приносить удачу?', 'Which potion brings good luck?', ['Амортенція', 'Amortentia'], ['Оборотне зілля', 'Polyjuice Potion'], ['Зілля правди', 'Veritaserum'], ['Фелікс Феліцис', 'Felix Felicis']) },
+  { ...F(2, 'Що Гаррі ловить у квідичі?', 'What does Harry catch in Quidditch?', ['Квафл', 'The Quaffle'], ['Снич', 'The Snitch'], ['Бладжер', 'A Bludger'], ['Мітлу', 'A broom']) },
+  { ...F(3, 'Яка тварина — символ Рейвенклову?', 'Which animal is the symbol of Ravenclaw?', ['Ворон', 'Raven'], ['Сова', 'Owl'], ['Орел', 'Eagle'], ['Сокіл', 'Falcon']) },
 ];
