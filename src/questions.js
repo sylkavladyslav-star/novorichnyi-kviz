@@ -8,8 +8,8 @@ export const STAGES = [
     rules: { uk: 'Ведучий зачитує питання, а ви бачите його на своїх телефонах. Щойно він натисне «Далі», запуститься таймер на 30 секунд — обери одну відповідь із чотирьох. Відповідаєш сам за себе, але бали йдуть твоєму факультету: 1 бал за кожну правильну відповідь. 10 питань, від легких до складних.',
              en: 'The host reads each question and you see it on your phone. When they press “Next”, a 30-second timer starts — pick one answer out of four. You answer on your own, but the points go to your house: 1 point per correct answer. 10 questions, from easy to hard.' } },
   { title: { uk: 'Етап 2. Що станеться далі?', en: 'Stage 2. What happens next?' },
-    rules: { uk: 'Спершу на екрані ведучого — 15 секунд сцени з фільму. Дивіться уважно: відео зупиниться на найцікавішому, і тоді з’явиться питання. Звуку може не бути, тож стежте за субтитрами. На відповідь 30 секунд, а потім покажемо, що було далі. 1 бал за правильну відповідь, 5 сцен.',
-             en: 'First, 15 seconds of a film scene play on the host’s screen. Watch closely: the video stops at the best moment and then the question appears. There may be no sound, so follow the subtitles. You have 30 seconds to answer, then we show what happened next. 1 point per correct answer, 5 scenes.' } },
+    rules: { uk: 'На екрані ведучого — сцени з фільмів, а після кожної питання. Інколи треба вгадати, що станеться далі, а інколи це питання на уважність: про дрібницю зі щойно побаченої сцени — скільки, якого кольору, що в руках. Яке питання буде, наперед невідомо, тож дивіться дуже уважно! Звуку може не бути, стежте за субтитрами. 30 секунд на відповідь, 1 бал за правильну.',
+             en: 'Film scenes play on the host’s screen, each followed by a question. Sometimes you guess what happens next, and sometimes it’s an attention question about a detail of the scene you just watched — how many, what colour, what someone was holding. You won’t know which in advance, so watch very closely! There may be no sound, so follow the subtitles. 30 seconds to answer, 1 point if correct.' } },
   { title: { uk: 'Етап 3. Розстав по порядку', en: 'Stage 3. Put them in order' },
     rules: { uk: 'На телефоні з’являться чотири картки. Перетягни їх пальцем або стрілками в правильному порядку — на це хвилина. За кожну картку на своєму місці 0,5 бала, тож за повністю правильний порядок — 2 бали. 4 раунди.',
              en: 'Four cards appear on your phone. Drag them with your finger or the arrows into the right order — you have one minute. Each card in the right place is worth 0.5 points, so a perfect order earns 2. 4 rounds.' } },
@@ -82,6 +82,24 @@ export const STAGE2 = [
   { ...F(2, 'Перше завдання: Гаррі злітає на мітлі над угорським рогохвостом. Що станеться далі?', 'First task: Harry flies up on his broom above the Hungarian Horntail. What happens next?',
       ['Гаррі одразу хапає золоте яйце й приземляється', 'Harry grabs the golden egg at once and lands'], ['Дракон зриває ланцюг і женеться за Гаррі над дахами замку', 'The dragon breaks its chain and chases Harry over the castle roofs'],
       ['Дракона присипляють, і завдання починають знову', 'The dragon is put to sleep and the task restarts'], ['Гаррі падає з мітли, а Дамблдор ловить його заклинанням', 'Harry falls off his broom and Dumbledore catches him with a spell']) },
+  // ---- питання на уважність: сцена грає, потім питання про дрібницю. Відео — у media.js під ключами 2-6 … 2-13 ----
+  { detail: true, ...F(2, 'Які штани були в Рона?', 'What trousers was Ron wearing?',
+      ['Червоні в клітинку', 'Red tartan'], ['У вертикальну блакитно-білу смужку', 'Blue and white vertical stripes'], ['Сірі спортивні', 'Grey joggers'], ['Зелені з оленями', 'Green with reindeer']) },
+  { detail: true, ...F(3, 'Що їв Рон?', 'What was Ron eating?',
+      ['Курячу ніжку', 'A chicken leg'], ['Пиріг з м’ясом', 'A meat pie'], ['Цукерки й торт', 'Sweets and cake'], ['Тост із джемом', 'Toast with jam']) },
+  { detail: true, ...F(1, 'Що тримав Рон у руці?', 'What was Ron holding in his hand?',
+      ['Коросту', 'Scabbers'], ['Скляну пляшку води', 'A glass bottle of water'], ['Шоколадну жабу', 'A Chocolate Frog'], ['Чарівну паличку', 'His wand']) },
+  // запасні — увімкнуться, коли для них з’явиться відео в media.js
+  { detail: true, ...F(3, 'Олівандер: скільки паличок спробував Гаррі, перш ніж знайшов свою?', 'Ollivander’s: how many wands did Harry try before he found his own?',
+      ['Одну', 'One'], ['Дві', 'Two'], ['Три', 'Three'], ['П’ять', 'Five']) },
+  { detail: true, ...F(1, 'Чия картка була в шоколадній жабі Гаррі?', 'Whose card was in Harry’s Chocolate Frog?',
+      ['Дамблдора', 'Dumbledore'], ['Мерліна', 'Merlin'], ['Морґани', 'Morgana'], ['Фламеля', 'Flamel']) },
+  { detail: true, ...F(2, 'Кого з головних героїв на церемонії розподілу викликали першим?', 'Which of the main characters was called first at the Sorting?',
+      ['Гаррі', 'Harry'], ['Герміону', 'Hermione'], ['Рона', 'Ron'], ['Драко', 'Draco']) },
+  { detail: true, ...F(4, 'Що літало під стелею Великої зали на бенкеті до Гелловіну, окрім свічок?', 'What floated under the Great Hall ceiling at the Halloween feast, besides candles?',
+      ['Кажани з паперу', 'Paper bats'], ['Привиди', 'Ghosts'], ['Сови', 'Owls'], ['Гарбузи', 'Pumpkins']) },
+  { detail: true, ...F(3, 'Якого кольору була сукня Герміони на Різдвяному балу?', 'What colour was Hermione’s dress at the Yule Ball?',
+      ['Синя', 'Blue'], ['Біла', 'White'], ['Рожева', 'Pink'], ['Червона', 'Red']) },
 ];
 
 // Актори для раундів з фото. Зріст, дати народження й фото сервер бере з Wikidata / Wikimedia Commons.

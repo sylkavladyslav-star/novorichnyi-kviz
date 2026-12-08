@@ -223,6 +223,11 @@ export class Room {
         if (ord.length === ids.length && ids.every(id => ord.includes(id))) (r.drafts ||= {})[s.pid] = ord;
         break;
       }
+      case 'scenePlaying': {
+        if (!this.canControl(s.pid) || r.phase !== 'read' || m.si !== r.si || !r.waitVideo || r.paused) break;
+        r.waitVideo = false; r.deadline = Date.now() + r.dur; this.schedule(); this.changed(true);
+        break;
+      }
       case 'answer': this.answer(s.pid, m); break;
       case 'again': {
         if (this.canControl(s.pid) && r.phase === 'final') this.toLobby();
@@ -270,9 +275,15 @@ export class Room {
     if (i >= r.seq.length) { r.awards = computeAwards(this.gamers()); r.phase = 'final'; r.si = r.seq.length; r.deadline = 0; r.dur = 0; r.reveal = null; return this.changed(true); }
     r.si = i; r.answers = {}; r.atimes = {}; r.reveal = null; r.deadline = 0; r.dur = 0;
     r.phase = r.seq[i].kind === 'stage' ? 'stage' : r.seq[i].kind === 'result' ? 'result' : 'read';
-    if (r.phase === 'read') { r.dur = this.autoDelay(r.seq[i]); r.deadline = Date.now() + r.dur; }
+    r.waitVideo = false;
+    if (r.phase === 'read') {
+      r.dur = this.autoDelay(r.seq[i]);
+      // сцена етапу 2: відлік починається лише тоді, коли відео справді заграло на екрані ведучого
+      if (r.seq[i].stage === 2 && /^yt:/.test(r.seq[i].img || '')) { r.waitVideo = true; r.deadline = 0; }
+      else r.deadline = Date.now() + r.dur;
+    }
     this.changed(true);
-    if (r.phase === 'read') this.schedule();
+    if (r.phase === 'read' && r.deadline) this.schedule();
   }
 
   async next() {
@@ -294,7 +305,7 @@ export class Room {
   }
 
   startQuestion() {
-    const r = this.room; const q = r.seq[r.si];
+    const r = this.room; const q = r.seq[r.si]; r.waitVideo = false;
     r.phase = 'question'; r.answers = {}; r.drafts = {}; r.dur = q.time; r.deadline = Date.now() + q.time;
     this.changed(true); this.schedule();
   }
@@ -385,7 +396,7 @@ export class Room {
       code: r.code, phase: r.phase, ownerPid: r.ownerPid, hostPid: r.hostPid, dataStatus: r.dataStatus,
       players: r.players.map(({ pid, name, avatar, team, score, online, st }) => ({ pid, name, avatar, team, score, online, ss: (st && st.s) || {} })),
       teamScores, si: r.si, seqLen: r.seq.length, card,
-      remaining: r.paused ? (r.pauseLeft || 0) : (r.deadline ? Math.max(0, r.deadline - Date.now()) : 0), duration: r.dur || 0, paused: !!r.paused,
+      remaining: r.paused ? (r.pauseLeft || 0) : (r.deadline ? Math.max(0, r.deadline - Date.now()) : 0), duration: r.dur || 0, paused: !!r.paused, waitVideo: !!(r.phase === 'read' && r.waitVideo),
       answered: r.phase === 'question' ? Object.keys(r.answers) : [],
       reveal: r.phase === 'reveal' ? r.reveal : null,
       sortOrder: r.sortOrder || [], assets, stageGain: r.stageGain || {}, stageCount: STAGES.length, awards: r.phase === 'final' ? (r.awards || {}) : null, sortElapsed: r.phase === 'sorting' && r.sortAt ? Date.now() - r.sortAt : 0,
@@ -508,7 +519,10 @@ function buildSequence(d) {
     const img = d.wiki && d.wiki[src.wiki];
     return img ? choiceQ(src, { img, credit: { uk: 'Фото: Вікіпедія', en: 'Photo: Wikipedia' } }) : choiceQ(STAGE1_SPARE, {});
   });
-  const s2 = STAGE2.map(src => choiceQ(src, {}));
+  // етап 2: «що далі?» і питання на уважність, перемішані; питання на уважність без відео пропускаємо
+  const s2 = shuffle(STAGE2.map((src, i) => ({ src, mk: '2-' + (i + 1) }))
+    .filter(x => !x.src.detail || (MEDIA && MEDIA[x.mk] && MEDIA[x.mk].q))
+    .map(x => choiceQ(x.src, { mk: x.mk, qk: x.src.detail ? 'detail' : 'next' })));
   const used = new Set();
   let spare = 0;
   const s3 = RANK_ROUNDS.map(def => rankQ(def, d, used) || rankQ(RANK_SPARE[spare++ % RANK_SPARE.length], d, used));
@@ -518,7 +532,7 @@ function buildSequence(d) {
   [[1, s1, TIME.quiz], [2, s2, TIME.next], [3, s3, TIME.rank], [4, s4, TIME.quiz], [5, s5, TIME.tf], [6, s6, TIME.blitz]].forEach(([n, qs, time]) => {
     seq.push(stage(n));
     qs.forEach((q, i) => {
-      const key = n + '-' + (n === 1 ? String(i + 1).padStart(2, '0') : String(i + 1));
+      const key = q.mk || (n + '-' + (n === 1 ? String(i + 1).padStart(2, '0') : String(i + 1)));
       const m = (MEDIA && MEDIA[key]) || {};
       const item = { kind: 'q', stage: n, num: i + 1, of: qs.length, time, ...q, key };
       if (m.q) { item.img = m.q; item.credit = null; }
