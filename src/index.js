@@ -5,6 +5,7 @@ import { MEDIA } from './media.js';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const AVATARS = 30;
 const GRACE = 1500;            // запас на затримку мережі після кінця таймера
+const AUTO_MS = 5000;          // через скільки відлік стартує сам, якщо ведучий не натиснув ▶
 const FLUSH_MS = 120;          // як часто максимум розсилати оновлення
 const UA = 'novorichnyi-kviz/1.1 (private team quiz on Cloudflare Workers)';
 
@@ -225,7 +226,8 @@ export class Room {
       }
       case 'scenePlaying': {
         if (!this.canControl(s.pid) || r.phase !== 'read' || m.si !== r.si || !r.waitVideo || r.paused) break;
-        r.waitVideo = false; r.deadline = Date.now() + r.dur; this.schedule(); this.changed(true);
+        const mm = /^yt:[\w-]+@(\d+)-(\d+)$/.exec(r.seq[r.si].img || '');
+        r.waitVideo = false; r.dur = mm ? (Number(mm[2]) - Number(mm[1])) * 1000 : 15000; r.deadline = Date.now() + r.dur; this.schedule(); this.changed(true);
         break;
       }
       case 'answer': this.answer(s.pid, m); break;
@@ -267,7 +269,10 @@ export class Room {
       }
       this.goTo(0);
     } else if (r.phase === 'question') this.doReveal();
-    else if (r.phase === 'read' && !r.paused) this.startQuestion();
+    else if (r.phase === 'read' && !r.paused) {
+      if (r.scenePhase === 'video') { r.scenePhase = 'ended'; r.deadline = 0; r.dur = 0; this.changed(true); }
+      else this.startQuestion();
+    }
   }
 
   goTo(i) {
@@ -279,8 +284,8 @@ export class Room {
     if (r.phase === 'read') {
       r.dur = this.autoDelay(r.seq[i]);
       // сцена етапу 2: відлік починається лише тоді, коли відео справді заграло на екрані ведучого
-      if (r.seq[i].scene && /^yt:/.test(r.seq[i].img || '')) { r.waitVideo = true; r.deadline = 0; }
-      else r.deadline = Date.now() + r.dur;
+      if (r.seq[i].scene && /^yt:/.test(r.seq[i].img || '')) { r.waitVideo = true; r.scenePhase = 'video'; r.deadline = 0; }
+      else { r.scenePhase = null; r.deadline = Date.now() + r.dur; }
     }
     this.changed(true);
     if (r.phase === 'read' && r.deadline) this.schedule();
@@ -301,11 +306,16 @@ export class Room {
       return;
     }
     if (r.phase === 'stage' || r.phase === 'reveal' || r.phase === 'result') this.goTo(r.si + 1);
-    else if (r.phase === 'read') this.startQuestion();
+    else if (r.phase === 'read') {
+      // сцена: після відео ведучий сам показує питання, а таймер на відповідь іде тільки після читання
+      if (r.scenePhase === 'video' || r.scenePhase === 'ended') {
+        r.scenePhase = 'read'; r.waitVideo = false; r.dur = AUTO_MS; r.deadline = Date.now() + AUTO_MS; this.schedule(); this.changed(true);
+      } else this.startQuestion();
+    }
   }
 
   startQuestion() {
-    const r = this.room; const q = r.seq[r.si]; r.waitVideo = false;
+    const r = this.room; const q = r.seq[r.si]; r.waitVideo = false; r.scenePhase = null;
     r.phase = 'question'; r.answers = {}; r.drafts = {}; r.dur = q.time; r.deadline = Date.now() + q.time;
     this.changed(true); this.schedule();
   }
@@ -396,7 +406,7 @@ export class Room {
       code: r.code, phase: r.phase, ownerPid: r.ownerPid, hostPid: r.hostPid, dataStatus: r.dataStatus,
       players: r.players.map(({ pid, name, avatar, team, score, online, st }) => ({ pid, name, avatar, team, score, online, ss: (st && st.s) || {} })),
       teamScores, si: r.si, seqLen: r.seq.length, card,
-      remaining: r.paused ? (r.pauseLeft || 0) : (r.deadline ? Math.max(0, r.deadline - Date.now()) : 0), duration: r.dur || 0, paused: !!r.paused, waitVideo: !!(r.phase === 'read' && r.waitVideo),
+      remaining: r.paused ? (r.pauseLeft || 0) : (r.deadline ? Math.max(0, r.deadline - Date.now()) : 0), duration: r.dur || 0, paused: !!r.paused, waitVideo: !!(r.phase === 'read' && r.waitVideo), scenePhase: r.phase === 'read' ? (r.scenePhase || null) : null,
       answered: r.phase === 'question' ? Object.keys(r.answers) : [],
       reveal: r.phase === 'reveal' ? r.reveal : null,
       sortOrder: r.sortOrder || [], assets, stageGain: r.stageGain || {}, stageCount: STAGES.length, awards: r.phase === 'final' ? (r.awards || {}) : null, sortElapsed: r.phase === 'sorting' && r.sortAt ? Date.now() - r.sortAt : 0,
@@ -524,7 +534,7 @@ function buildSequence(d) {
   const all2 = STAGE2.map((src, i) => ({ src, mk: '2-' + (i + 1) }));
   const s2 = all2.filter(x => !x.src.detail).map(x => choiceQ(x.src, { mk: x.mk, qk: 'next', scene: true }));
   let att = all2.filter(x => x.src.detail && MEDIA && MEDIA[x.mk] && MEDIA[x.mk].q);
-  for (let t = 0; t < 50; t++) { const c = shuffle(att); if (c.every((x, i) => !i || MEDIA[x.mk].q !== MEDIA[c[i - 1].mk].q)) { att = c; break; } if (t === 49) att = c; }
+  const firstA = att.filter(x => x.src.first); att = [...firstA, ...shuffle(att.filter(x => !x.src.first))];
   const sAtt = att.map(x => choiceQ(x.src, { mk: x.mk, qk: 'detail', scene: true }));
   const used = new Set();
   let spare = 0;

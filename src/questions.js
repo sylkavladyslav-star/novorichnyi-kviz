@@ -1,30 +1,30 @@
 // Усі питання квізу. Редагуй тут: текст українською (uk) і англійською (en).
 // У питаннях з варіантами ПРАВИЛЬНА відповідь завжди ПЕРША — у грі варіанти перемішуються.
 
-export const TIME = { quiz: 30000, next: 30000, rank: 60000, tf: 15000, blitz: 10000 };
+export const TIME = { quiz: 30000, next: 40000, rank: 60000, tf: 20000, blitz: 15000 };
 
 export const STAGES = [
   { title: { uk: 'Етап 1. Квіз', en: 'Stage 1. Quiz' },
-    rules: { uk: 'Ведучий читає питання, а ви бачите його на телефоні. Коли піде таймер, у вас 30 секунд, щоб обрати відповідь. Кожна правильна — 1 бал вашому факультету. 10 питань, від легких до складних.',
-             en: 'The host reads the question and you see it on your phone. When the timer starts, you have 30 seconds to pick an answer. Each correct one is 1 point for your house. 10 questions, from easy to hard.' } },
+    rules: { uk: 'Ведучий читає питання, а воно одразу з’являється у вас на телефонах. Щойно запуститься таймер, у вас 30 секунд на відповідь. Кожна влучна відповідь приносить вашому факультету 1 бал!',
+             en: 'The host reads the question and it pops up on your phones. As soon as the timer starts, you have 30 seconds to answer. Every right answer brings your house 1 point!' } },
   { title: { uk: 'Етап 2. Що станеться далі?', en: 'Stage 2. What happens next?' },
-    rules: { uk: 'Попкорн готовий? 🍿 Зараз на екрані ведучого буде сцена з фільму, і вона обірветься на найцікавішому місці! Коли відео зупиниться, з’явиться питання: що станеться далі? Звуку може не бути, тож стежте за субтитрами. 30 секунд на роздуми, а потім покажемо, як усе було насправді. 1 бал за кожне влучне передбачення!',
-             en: 'Popcorn ready? 🍿 A film scene is about to play on the host’s screen, and it cuts off right at the best moment! When the video stops, the question appears: what happens next? There may be no sound, so follow the subtitles. 30 seconds to think, then we show how it really went. 1 point for every spot-on prediction!' } },
+    rules: { uk: 'Зараз на екрані ведучого буде сцена з фільму, і вона обірветься на найважливішому моменті! Ваше завдання — вгадати, що станеться далі. На відповідь 40 секунд.',
+             en: 'A film scene is about to play on the host’s screen, and it cuts off at the most important moment! Your job is to guess what happens next. You have 40 seconds to answer.' } },
   { title: { uk: 'Етап 3. Розстав по порядку', en: 'Stage 3. Put them in order' },
-    rules: { uk: 'На телефоні з’являться чотири картки. Перетягни їх пальцем або стрілками в правильному порядку — на це хвилина. За кожну картку на своєму місці 0,5 бала, тож за повністю правильний порядок — 2 бали. 4 раунди.',
-             en: 'Four cards appear on your phone. Drag them with your finger or the arrows into the right order — you have one minute. Each card in the right place is worth 0.5 points, so a perfect order earns 2. 4 rounds.' } },
+    rules: { uk: 'На телефоні з’являться чотири картки — розставте їх у правильному порядку. Кожна картка на своєму місці дає 0,5 бала, тож за ідеальний порядок — цілих 2 бали. На кожен раунд хвилина.',
+             en: 'Four cards appear on your phone — put them in the right order. Each card in its place is worth 0.5 points, so a perfect order earns a full 2 points. One minute per round.' } },
   { title: { uk: 'Етап 4. Що було насправді?', en: 'Stage 4. What really happened?' },
-    rules: { uk: 'На екрані смішна карикатура на відому сцену, але щось у ній пішло зовсім не так. Згадайте, як усе було у фільмі насправді, і оберіть правильний варіант. 30 секунд, 1 бал за правильну відповідь. 5 сцен.',
-             en: 'The screen shows a funny caricature of a famous scene, but something in it went very wrong. Remember what really happened in the film and pick the right option. 30 seconds, 1 point per correct answer. 5 scenes.' } },
+    rules: { uk: 'На екрані смішна карикатура на відому сцену, де все пішло шкереберть. Згадайте, як було у фільмі насправді, і оберіть правильну відповідь. 30 секунд, 1 бал.',
+             en: 'The screen shows a funny caricature of a famous scene where everything went topsy-turvy. Remember how it really was in the film and pick the right answer. 30 seconds, 1 point.' } },
   { title: { uk: 'Етап 5. Правда чи міф?', en: 'Stage 5. Truth or myth?' },
-    rules: { uk: 'Ведучий читає факт про зйомки фільмів, а ви вирішуєте: це правда чи міф? Лише два варіанти й 15 секунд на роздуми. 1 бал за правильну відповідь. 10 фактів.',
-             en: 'The host reads a fact about making the films, and you decide: truth or myth? Just two options and 15 seconds to think. 1 point per correct answer. 10 facts.' } },
+    rules: { uk: 'Ведучий читає факт про зйомки фільмів, а ви вирішуєте: це правда чи міф? Лише два варіанти й 20 секунд на роздуми. 1 бал за правильну відповідь.',
+             en: 'The host reads a fact about making the films, and you decide: truth or myth? Just two options and 20 seconds to think. 1 point per correct answer.' } },
   { title: { uk: 'Етап 6. Уважність', en: 'Stage 6. Attention' },
-    rules: { uk: 'Час перевірити, хто тут справжній детектив! 🔎 Спершу просто дивіться сцену: здається, нічого особливого, герої собі розмовляють. Але питання буде зовсім не про них, а про дрібницю: що лежало на столі, хто що тримав, у чому були вдягнені. Тож дивіться не на того, хто говорить, а на все довкола! Питання з’явиться після відео. 30 секунд на відповідь, 1 бал.',
-             en: 'Time to find out who’s a real detective! 🔎 First just watch the scene: nothing special seems to happen, the characters are just chatting. But the question won’t be about them, it’ll be about a small detail: what was on the table, who was holding what, what they were wearing. So don’t watch whoever is talking, watch everything around them! The question appears after the video. 30 seconds to answer, 1 point.' } },
+    rules: { uk: 'На екрані буде сцена — роздивіться її уважно, бо питання буде про дрібниці. На відповідь 40 секунд, за правильну — 1 бал.',
+             en: 'A scene will play on the screen — look at it closely, because the question will be about small details. 40 seconds to answer, 1 point if correct.' } },
   { title: { uk: 'Етап 7. Бліц', en: 'Stage 7. Blitz' },
-    rules: { uk: 'Швидкі питання одне за одним: таймер стартує сам через 2 секунди, і на відповідь лише 10 секунд. Не думайте довго! 1 бал за правильну відповідь. 10 питань.',
-             en: 'Quick questions one after another: the timer starts by itself after 2 seconds, and you have just 10 seconds to answer. Don’t overthink! 1 point per correct answer. 10 questions.' } },
+    rules: { uk: 'Швидкі питання одне за одним: таймер стартує сам через 2 секунди, і на відповідь лише 15 секунд. Не думайте довго! 1 бал за правильну відповідь.',
+             en: 'Quick questions one after another: the timer starts by itself after 2 seconds, and you have just 15 seconds to answer. Don’t overthink! 1 point per correct answer.' } },
 ];
 
 const Q = (uk, en, ...o) => ({ q: { uk, en }, o: o.map(([u, e]) => ({ uk: u, en: e })) });
@@ -94,7 +94,7 @@ export const STAGE2 = [
       ['Скляну пляшку води', 'A glass bottle of water'], ['Шоколадну жабу', 'A Chocolate Frog'], ['Чарівну паличку', 'His wand'], ['Коросту', 'Scabbers']) },
   { detail: true, ...F(2, 'Що їли Рон і близнюки?', 'What were Ron and the twins eating?',
       ['Яблука', 'Apples'], ['Булочки', 'Buns'], ['Тости', 'Toast'], ['Шоколадних жаб', 'Chocolate Frogs']) },
-  { detail: true, ...F(4, 'Що стояло на каміні посередині?', 'What stood in the middle of the mantelpiece?',
+  { detail: true, first: true, ...F(4, 'Що стояло на каміні посередині?', 'What stood in the middle of the mantelpiece?',
       ['Ваза з квітами', 'A vase of flowers'], ['Фотографія Дадлі', 'A photo of Dudley'], ['Свічник', 'A candlestick'], ['Годинник', 'A clock']) },
   // запасні — увімкнуться, коли для них з’явиться відео в media.js
   { detail: true, ...F(3, 'Олівандер: скільки паличок спробував Гаррі, перш ніж знайшов свою?', 'Ollivander’s: how many wands did Harry try before he found his own?',
@@ -157,6 +157,15 @@ export const RANK_ROUNDS = [
     ] },
   { type: 'actors', metric: 'age', order: 'youngFirst', fixed: ['Emma Watson', 'Rupert Grint', 'Daniel Radcliffe', 'Matthew Lewis'], answer: 'media/3-2.jpg' },
   { type: 'actors', metric: 'height', order: 'shortFirst', include: ['Michael Gambon'], exclude: ['Evanna Lynch'], answer: 'media/3-3.jpg' },
+  { type: 'static',
+    title: { uk: 'Розстав фільми за тривалістю', en: 'Rank the films by running time' },
+    top: { uk: 'Найкоротший', en: 'Shortest' }, bottom: { uk: 'Найдовший', en: 'Longest' },
+    items: [
+      { name: { uk: '«В’язень Азкабану»', en: 'Prisoner of Azkaban' }, value: { uk: '2 год 22 хв', en: '2 h 22 min' } },
+      { name: { uk: '«Філософський камінь»', en: 'Philosopher’s Stone' }, value: { uk: '2 год 32 хв', en: '2 h 32 min' } },
+      { name: { uk: '«Келих вогню»', en: 'Goblet of Fire' }, value: { uk: '2 год 37 хв', en: '2 h 37 min' } },
+      { name: { uk: '«Таємна кімната»', en: 'Chamber of Secrets' }, value: { uk: '2 год 41 хв', en: '2 h 41 min' } },
+    ] },
 ];
 // Запасні раунди, якщо дані акторів не завантажаться (по одному на кожен раунд з акторами).
 export const RANK_SPARE = [
