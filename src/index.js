@@ -536,6 +536,13 @@ function computeAwards(players) {
     last: p => S(p).late,
     captain: p => teamMax[p.team] ? p.score / teamMax[p.team] + p.score / 1000 : 0,
   };
+  // нагороди рахуємо окремо в кожному факультеті, щоб усередині факультету значки не повторювались
+  const out = {};
+  const teams = [...new Set(players.map(p => p.team))];
+  for (const tm of teams) Object.assign(out, awardsFor(players.filter(p => p.team === tm), metric));
+  return out;
+}
+function awardsFor(players, metric) {
   const ranked = {}; AWARDS.forEach(id => { ranked[id] = [...players].sort((a, b) => metric[id](b) - metric[id](a)); });
   const out = {}; const count = {};
   // 1) у кожній номінації — найкращий гравець, якщо в нього є хоч якийсь результат
@@ -547,7 +554,8 @@ function computeAwards(players) {
   for (const p of players) {
     if (out[p.pid]) continue;
     let best = null, bestPos = Infinity;
-    for (const id of AWARDS) {
+    const free = AWARDS.filter(id => !count[id]);
+    for (const id of (free.length ? free : AWARDS)) {
       const pos = ranked[id].indexOf(p) - (metric[id](p) > 0 ? 0 : players.length) * -1;
       const score = pos + (count[id] || 0) * 0.01;
       if (score < bestPos) { bestPos = score; best = id; }

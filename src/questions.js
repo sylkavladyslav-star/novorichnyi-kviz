@@ -5,8 +5,8 @@ export const TIME = { quiz: 30000, next: 40000, rank: 60000, tf: 20000, blitz: 1
 
 export const STAGES = [
   { title: { uk: 'Етап 1. Квіз', en: 'Stage 1. Quiz' },
-    rules: { uk: 'Ведучий читає питання, а воно одразу з’являється у вас на телефонах. Щойно запуститься таймер, у вас 30 секунд на відповідь. Кожна влучна відповідь приносить вашому факультету 1 бал!',
-             en: 'The host reads the question and it pops up on your phones. As soon as the timer starts, you have 30 seconds to answer. Every right answer brings your house 1 point!' } },
+    rules: { uk: 'Ведучий зачитує питання, після чого у вас буде 30 секунд на відповідь. Кожна правильна відповідь приносить вашому факультету 1 бал!',
+             en: 'The host reads the question, and then you have 30 seconds to answer. Every correct answer brings your house 1 point!' } },
   { title: { uk: 'Етап 2. Що станеться далі?', en: 'Stage 2. What happens next?' },
     rules: { uk: 'Зараз на екрані ведучого буде сцена з фільму, і вона обірветься на найважливішому моменті! Ваше завдання — вгадати, що станеться далі. На відповідь 40 секунд.',
              en: 'A film scene is about to play on the host’s screen, and it cuts off at the most important moment! Your job is to guess what happens next. You have 40 seconds to answer.' } },
@@ -224,16 +224,16 @@ export const STAGE5 = [
 
 // Етап 6 — бліц (15 секунд).
 export const STAGE6 = [
-  { ...F(2, 'Як звати кота Герміони?', 'What is the name of Hermione’s cat?', ['Місіс Норріс', 'Mrs Norris'], ['Криволапик', 'Crookshanks'], ['Бакбік', 'Buckbeak'], ['Трев', 'Trevor']) },
+  { ...F(2, 'Що Гаррі завжди носить на обличчі?', 'What does Harry always wear on his face?', ['Монокль', 'A monocle'], ['Круглі окуляри', 'Round glasses'], ['Карнавальну маску', 'A carnival mask'], ['Накладні вуса', 'A fake moustache']) },
   { ...F(4, 'Яке заклинання обеззброює суперника?', 'Which spell disarms an opponent?', ['Ступефай', 'Stupefy'], ['Люмос', 'Lumos'], ['Акціо', 'Accio'], ['Експеліармус', 'Expelliarmus']) },
-  { ...F(2, 'Як звати фенікса Дамблдора?', 'What is the name of Dumbledore’s phoenix?', ['Гедвіґа', 'Hedwig'], ['Фоукс', 'Fawkes'], ['Норберт', 'Norbert'], ['Ерол', 'Errol']) },
-  { ...F(1, 'Як звати пса Геґріда?', 'What is the name of Hagrid’s dog?', ['Ікло', 'Fang'], ['Рекс', 'Rex'], ['Бобік', 'Bobik'], ['Барон', 'Baron']) },
-  { ...F(3, 'Скільки братів у Рона?', 'How many brothers does Ron have?', ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']) },
-  { ...F(3, 'Що відкриває заклинання «Алогомора»?', 'What does the “Alohomora” spell open?', ['Портали', 'Portals'], ['Книги', 'Books'], ['Замки', 'Locks'], ['Таємні кімнати', 'Secret rooms']) },
-  { ...F(4, 'Хто викладає зілля в перших фільмах?', 'Who teaches Potions in the early films?', ['Макґонеґел', 'McGonagall'], ['Флитвік', 'Flitwick'], ['Люпин', 'Lupin'], ['Снейп', 'Snape']) },
-  { ...F(4, 'Яке зілля приносить удачу?', 'Which potion brings good luck?', ['Амортенція', 'Amortentia'], ['Оборотне зілля', 'Polyjuice Potion'], ['Зілля правди', 'Veritaserum'], ['Фелікс Феліцис', 'Felix Felicis']) },
-  { ...F(2, 'Що Гаррі ловить у квідичі?', 'What does Harry catch in Quidditch?', ['Квафл', 'The Quaffle'], ['Снич', 'The Snitch'], ['Бладжер', 'A Bludger'], ['Мітлу', 'A broom']) },
-  { ...F(3, 'Яка тварина — символ Рейвенклову?', 'Which animal is the symbol of Ravenclaw?', ['Ворон', 'Raven'], ['Сова', 'Owl'], ['Орел', 'Eagle'], ['Сокіл', 'Falcon']) },
+  { ...F(1, 'Якого кольору волосся в усієї родини Візлі?', 'What colour is the whole Weasley family’s hair?', ['Руде', 'Ginger'], ['Зелене', 'Green'], ['Біле, як сніг', 'Snow-white'], ['У горошок', 'Polka-dot']) },
+  { ...F(3, 'Що найбільше хотів отримати Добі, щоб стати вільним?', 'What did Dobby need to receive to become free?', ['Пиріжок', 'A pie'], ['Медаль', 'A medal'], ['Шкарпетку', 'A sock'], ['Котика', 'A kitten']) },
+  { ...F(3, 'Що відкриває заклинання «Алогомора»?', 'What does the “Alohomora” spell open?', ['Портали', 'Portals'], ['Книги', 'Books'], ['Замки', 'Locks'], ['Холодильник', 'The fridge']) },
+  { ...F(2, 'На чому літають, граючи у квідич?', 'What do players fly on in Quidditch?', ['На надувних матрацах', 'Inflatable mattresses'], ['На мітлах', 'Broomsticks'], ['На драконах', 'Dragons'], ['На парасольках', 'Umbrellas']) },
+  { ...F(4, 'Хто викладає зілля в перших фільмах?', 'Who teaches Potions in the first films?', ['Макґонеґел', 'McGonagall'], ['Флитвік', 'Flitwick'], ['Люпин', 'Lupin'], ['Снейп', 'Snape']) },
+  { ...F(1, 'Де жив Гаррі в домі Дурслів?', 'Where did Harry live in the Dursleys’ house?', ['У комірчині під сходами', 'In the cupboard under the stairs'], ['На даху', 'On the roof'], ['У гаражі з машиною', 'In the garage with the car'], ['У ванній', 'In the bathroom']) },
+  { ...F(2, 'Що Гаррі ловить у квідичі?', 'What does Harry catch in Quidditch?', ['Квафл', 'The Quaffle'], ['Снич', 'The Snitch'], ['Бладжер', 'A Bludger'], ['Застуду', 'A cold']) },
+  { ...F(3, 'Що робить Капелюх-розподілювач?', 'What does the Sorting Hat do?', ['Варить зілля', 'Brews potions'], ['Ловить снич', 'Catches the Snitch'], ['Розподіляє учнів по факультетах', 'Sorts students into houses'], ['Співає колискові Геґрідові', 'Sings Hagrid lullabies']) },
 ];
 
 // ---------- Котел зіллєвара (без балів, перед фіналом) ----------
