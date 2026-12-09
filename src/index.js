@@ -1,5 +1,5 @@
 // Новорічний квіз — сервер кімнат (Cloudflare Worker + Durable Object)
-import { TIME, STAGES, STAGE1, STAGE1_SPARE, STAGE2, STAGE4, STAGE5, STAGE6, ACTORS, RANK_ROUNDS, RANK_SPARE } from './questions.js';
+import { TIME, STAGES, STAGE1, STAGE1_SPARE, STAGE2, STAGE4, STAGE5, STAGE6, ACTORS, RANK_ROUNDS, RANK_SPARE, POTIONS, INGREDIENTS, POTION_TIME } from './questions.js';
 import { MEDIA } from './media.js';
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -230,6 +230,17 @@ export class Room {
         r.waitVideo = false; r.dur = mm ? (Number(mm[2]) - Number(mm[1])) * 1000 : 15000; r.deadline = Date.now() + r.dur; this.schedule(); this.changed(true);
         break;
       }
+      case 'brew': {
+        const pot = r.potion; const pl = this.player(s.pid);
+        if (r.phase !== 'potion' || !pot || !pot.started || pot.ended || !pl || s.pid === r.hostPid) break;
+        const ings = Array.isArray(m.ings) ? [...new Set(m.ings.map(String))].filter(id => INGREDIENTS.some(x => x.id === id)).slice(0, 5) : [];
+        if (ings.length < 3) break;
+        pot.brews[s.pid] = brewPotion(ings, +m.heat || 0, +m.stirs || 0);
+        pot.brews[s.pid].at = Date.now();
+        if (m.lang === 'en' || m.lang === 'uk') pl.lang = m.lang;
+        this.changed(true);
+        break;
+      }
       case 'answer': this.answer(s.pid, m); break;
       case 'again': {
         if (this.canControl(s.pid) && r.phase === 'final') this.toLobby();
@@ -242,7 +253,7 @@ export class Room {
   startSorting() {
     const r = this.room; const ps = shuffle(this.gamers()); const n = ps.length;
     const teams = shuffle([0, 1, 2, 3]).slice(0, Math.min(4, n));
-    r.players.forEach(p => { p.team = -1; p.score = 0; p.st = null; }); r.awards = null;
+    r.players.forEach(p => { p.team = -1; p.score = 0; p.st = null; }); r.awards = null; r.potion = null;
     ps.forEach((p, i) => { p.team = teams[i % teams.length]; });
     r.sortOrder = ps.map(p => p.pid);
     r.seq = []; r.si = -1; r.answers = {}; r.reveal = null;
@@ -269,6 +280,7 @@ export class Room {
       }
       this.goTo(0);
     } else if (r.phase === 'question') this.doReveal();
+    else if (r.phase === 'potion') { r.potion.ended = true; r.deadline = 0; r.dur = 0; this.changed(true); }
     else if (r.phase === 'read' && !r.paused) {
       if (r.scenePhase === 'video') { r.scenePhase = 'ended'; r.deadline = 0; r.dur = 0; this.changed(true); }
       else this.startQuestion();
@@ -277,6 +289,7 @@ export class Room {
 
   goTo(i) {
     const r = this.room; clearTimeout(this.timer);
+    if (i >= r.seq.length && !r.potion) { r.potion = { started: false, ended: false, brews: {} }; r.phase = 'potion'; r.si = r.seq.length; r.deadline = 0; r.dur = 0; r.reveal = null; return this.changed(true); }
     if (i >= r.seq.length) { r.awards = computeAwards(this.gamers()); r.phase = 'final'; r.si = r.seq.length; r.deadline = 0; r.dur = 0; r.reveal = null; return this.changed(true); }
     r.si = i; r.answers = {}; r.atimes = {}; r.reveal = null; r.deadline = 0; r.dur = 0;
     r.phase = r.seq[i].kind === 'stage' ? 'stage' : r.seq[i].kind === 'result' ? 'result' : 'read';
@@ -304,6 +317,11 @@ export class Room {
         this.goTo(0);
       } finally { this.building = false; }
       return;
+    }
+    if (r.phase === 'potion') {
+      if (!r.potion.started) { r.potion.started = true; r.dur = POTION_TIME; r.deadline = Date.now() + POTION_TIME; this.schedule(); return this.changed(true); }
+      if (!r.potion.ended) { clearTimeout(this.timer); r.potion.ended = true; r.deadline = 0; r.dur = 0; return this.changed(true); }
+      return this.goTo(r.seq.length);
     }
     if (r.phase === 'stage' || r.phase === 'reveal' || r.phase === 'result') this.goTo(r.si + 1);
     else if (r.phase === 'read') {
@@ -387,7 +405,7 @@ export class Room {
   toLobby() {
     const r = this.room; clearTimeout(this.timer);
     Object.assign(r, { phase: 'lobby', seq: [], si: -1, answers: {}, reveal: null, deadline: 0, dur: 0, sortOrder: [], paused: false, pauseLeft: null });
-    r.players.forEach(p => { p.team = -1; p.score = 0; p.st = null; }); r.awards = null;
+    r.players.forEach(p => { p.team = -1; p.score = 0; p.st = null; }); r.awards = null; r.potion = null;
     this.changed(true);
   }
 
@@ -404,7 +422,8 @@ export class Room {
     const assets = r.phase === 'lobby' ? [] : r.seq.flatMap(x => [x.img, ...(x.items || []).map(i => i.img)]).filter(u => u && !u.startsWith('yt:') && !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u));
     return {
       code: r.code, phase: r.phase, ownerPid: r.ownerPid, hostPid: r.hostPid, dataStatus: r.dataStatus,
-      players: r.players.map(({ pid, name, avatar, team, score, online, st }) => ({ pid, name, avatar, team, score, online, ss: (st && st.s) || {} })),
+      players: r.players.map(({ pid, name, avatar, team, score, online, st, lang }) => ({ pid, name, avatar, team, score, online, lang: lang || null, ss: (st && st.s) || {} })),
+      potion: r.potion ? { started: r.potion.started, ended: r.potion.ended, brews: r.potion.brews } : null,
       teamScores, si: r.si, seqLen: r.seq.length, card,
       remaining: r.paused ? (r.pauseLeft || 0) : (r.deadline ? Math.max(0, r.deadline - Date.now()) : 0), duration: r.dur || 0, paused: !!r.paused, waitVideo: !!(r.phase === 'read' && r.waitVideo), scenePhase: r.phase === 'read' ? (r.scenePhase || null) : null,
       answered: r.phase === 'question' ? Object.keys(r.answers) : [],
@@ -485,6 +504,23 @@ function rankQ(def, d, used) {
 }
 // Номінації: кожен гравець отримує одну — ту, де він найсильніший серед усіх.
 const AWARDS = ['eye', 'snitch', 'spells', 'seer', 'timeturner', 'truth', 'felix', 'first', 'last', 'captain'];
+// Зілля: сума рис інгредієнтів; однаковий рецепт завжди дає однаковий результат
+function hashStr(str) { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function brewPotion(ings, heat, stirs) {
+  const sum = {}; let total = 0;
+  for (const id of ings) { const it = INGREDIENTS.find(x => x.id === id); for (const [k, v] of Object.entries(it.t)) { sum[k] = (sum[k] || 0) + v; total += v; } }
+  const key = [...ings].sort().join('+'); const h = hashStr(key);
+  const traits = Object.keys(sum).sort((a, b) => sum[b] - sum[a] || (hashStr(key + a) - hashStr(key + b)));
+  const main = traits[0], second = traits[1] || null;
+  const pot = POTIONS.find(p => p.trait === main) || POTIONS[h % POTIONS.length];
+  const purity = Math.round(sum[main] / total * 100);
+  // сила: від рецепта + як добре нагріли й помішали
+  const heatOk = heat >= 55 && heat <= 85 ? 8 : 0; const stirOk = Math.min(6, stirs * 2);
+  const power = Math.min(99, 60 + (h % 26) + heatOk + stirOk);
+  const sec = second && POTIONS.find(p => p.trait === second);
+  return { p: pot.id, pu: purity, pw: power, s2: sec ? sec.id : null, ings };
+}
+
 function computeAwards(players) {
   const S = p => p.st || { c: 0, ft: 0, fn: 0, best: 0, late: 0, first: 0, s: {} };
   const teamMax = {}; players.forEach(p => { teamMax[p.team] = Math.max(teamMax[p.team] || 0, p.score); });
