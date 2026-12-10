@@ -280,7 +280,7 @@ export class Room {
       }
       this.goTo(0);
     } else if (r.phase === 'question') this.doReveal();
-    else if (r.phase === 'potion') { r.potion.ended = true; r.deadline = 0; r.dur = 0; this.changed(true); }
+    else if (r.phase === 'potion') { this.endPotion(); this.changed(true); }
     else if (r.phase === 'read' && !r.paused) {
       if (r.scenePhase === 'video') { r.scenePhase = 'ended'; r.deadline = 0; r.dur = 0; this.changed(true); }
       else this.startQuestion();
@@ -320,7 +320,7 @@ export class Room {
     }
     if (r.phase === 'potion') {
       if (!r.potion.started) { r.potion.started = true; r.dur = POTION_TIME; r.deadline = Date.now() + POTION_TIME; this.schedule(); return this.changed(true); }
-      if (!r.potion.ended) { clearTimeout(this.timer); r.potion.ended = true; r.deadline = 0; r.dur = 0; return this.changed(true); }
+      if (!r.potion.ended) { clearTimeout(this.timer); this.endPotion(); return this.changed(true); }
       return this.goTo(r.seq.length);
     }
     if (r.phase === 'stage' || r.phase === 'reveal' || r.phase === 'result') this.goTo(r.si + 1);
@@ -400,6 +400,16 @@ export class Room {
     for (const ws of this.socks.keys()) { try { ws.send(msg); ws.close(1000, 'closed'); } catch {} }
     this.socks.clear(); this.room = false;
     await this.ctx.storage.deleteAll();
+  }
+
+  // кінець варіння: хто не встиг — отримує випадкове зілля («інші учні допомогли»)
+  endPotion() {
+    const r = this.room; const pot = r.potion; pot.ended = true; r.deadline = 0; r.dur = 0;
+    for (const p of this.gamers()) {
+      if (pot.brews[p.pid]) continue;
+      const ids = [...INGREDIENTS].sort(() => Math.random() - .5).slice(0, 3).map(x => x.id);
+      pot.brews[p.pid] = Object.assign(brewPotion(ids, 70, 3), { at: Date.now(), helped: true });
+    }
   }
 
   toLobby() {

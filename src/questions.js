@@ -227,18 +227,18 @@ export const STAGE6 = [
   { ...F(2, 'Що Гаррі завжди носить на обличчі?', 'What does Harry always wear on his face?', ['Монокль', 'A monocle'], ['Круглі окуляри', 'Round glasses'], ['Карнавальну маску', 'A carnival mask'], ['Накладні вуса', 'A fake moustache']) },
   { ...F(4, 'Яке заклинання обеззброює суперника?', 'Which spell disarms an opponent?', ['Ступефай', 'Stupefy'], ['Люмос', 'Lumos'], ['Акціо', 'Accio'], ['Експеліармус', 'Expelliarmus']) },
   { ...F(1, 'Якого кольору волосся в усієї родини Візлі?', 'What colour is the whole Weasley family’s hair?', ['Руде', 'Ginger'], ['Зелене', 'Green'], ['Біле, як сніг', 'Snow-white'], ['У горошок', 'Polka-dot']) },
-  { ...F(3, 'Що найбільше хотів отримати Добі, щоб стати вільним?', 'What did Dobby need to receive to become free?', ['Пиріжок', 'A pie'], ['Медаль', 'A medal'], ['Шкарпетку', 'A sock'], ['Котика', 'A kitten']) },
+  { ...F(2, 'Скільки років Гаррі навчався в Гоґвортсі?', 'How many years did Harry study at Hogwarts?', ['5', '5'], ['6', '6'], ['7', '7'], ['8', '8']) },
   { ...F(3, 'Що відкриває заклинання «Алогомора»?', 'What does the “Alohomora” spell open?', ['Портали', 'Portals'], ['Книги', 'Books'], ['Замки', 'Locks'], ['Холодильник', 'The fridge']) },
-  { ...F(2, 'На чому літають, граючи у квідич?', 'What do players fly on in Quidditch?', ['На надувних матрацах', 'Inflatable mattresses'], ['На мітлах', 'Broomsticks'], ['На драконах', 'Dragons'], ['На парасольках', 'Umbrellas']) },
+  { ...F(4, 'Скільки фільмів про Гаррі Поттера?', 'How many Harry Potter films are there?', ['6', '6'], ['7', '7'], ['9', '9'], ['8', '8']) },
   { ...F(4, 'Хто викладає зілля в перших фільмах?', 'Who teaches Potions in the first films?', ['Макґонеґел', 'McGonagall'], ['Флитвік', 'Flitwick'], ['Люпин', 'Lupin'], ['Снейп', 'Snape']) },
-  { ...F(1, 'Де жив Гаррі в домі Дурслів?', 'Where did Harry live in the Dursleys’ house?', ['У комірчині під сходами', 'In the cupboard under the stairs'], ['На даху', 'On the roof'], ['У гаражі з машиною', 'In the garage with the car'], ['У ванній', 'In the bathroom']) },
-  { ...F(2, 'Що Гаррі ловить у квідичі?', 'What does Harry catch in Quidditch?', ['Квафл', 'The Quaffle'], ['Снич', 'The Snitch'], ['Бладжер', 'A Bludger'], ['Застуду', 'A cold']) },
-  { ...F(3, 'Що робить Капелюх-розподілювач?', 'What does the Sorting Hat do?', ['Варить зілля', 'Brews potions'], ['Ловить снич', 'Catches the Snitch'], ['Розподіляє учнів по факультетах', 'Sorts students into houses'], ['Співає колискові Геґрідові', 'Sings Hagrid lullabies']) },
+  { ...F(3, 'Скільки років було Гаррі, коли він дізнався, що він чарівник?', 'How old was Harry when he found out he was a wizard?', ['9', '9'], ['10', '10'], ['11', '11'], ['13', '13']) },
+  { ...F(2, 'Як звати кота Герміони?', 'What is the name of Hermione’s cat?', ['Місіс Норріс', 'Mrs Norris'], ['Криволапик', 'Crookshanks'], ['Бакбік', 'Buckbeak'], ['Трев', 'Trevor']) },
+  { ...F(4, 'Яке зілля приносить удачу?', 'Which potion brings good luck?', ['Амортенція', 'Amortentia'], ['Оборотне зілля', 'Polyjuice Potion'], ['Зілля правди', 'Veritaserum'], ['Фелікс Феліцис', 'Felix Felicis']) },
 ];
 
 // ---------- Котел зіллєвара (без балів, перед фіналом) ----------
 // Кожне зілля — своя риса й свій фон для відеодзвінків (media/bg-<id>.webp, іконка — media/potion-<id>.webp).
-export const POTION_TIME = 120000;
+export const POTION_TIME = 180000;
 export const POTIONS = [
   { id: 'bubbles', trait: 'laugh', color: '#9FE6FF',
     name: { uk: 'Еліксир Бульбашкового Сміху', en: 'Bubbling Laughter Elixir' },
