@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /picker.html
+
+Sitemap: https://christmas.quizparty.workers.dev/sitemap.xml
