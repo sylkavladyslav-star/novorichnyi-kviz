@@ -650,6 +650,13 @@ html.fs .tc-m{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));margin-t
 .brew-zoom.in .bz-card{transform:none}
 .bz-card .bc-who{justify-content:center;margin-bottom:10px}.bz-card .bc-who small{color:var(--hc);font:600 13px var(--sans)}
 .mybadge img.mybg{width:min(460px,88vw) !important;height:auto !important;aspect-ratio:16/9;border-radius:14px !important;object-fit:cover}
+.ftabs.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ftabs .tab{min-width:0;line-height:1.2}
+/* телефон: 4 вкладки фіналу — сіткою 2×2, щоб нічого не вилазило за край */
+@media (max-width:600px){
+  .ftabs.four{grid-template-columns:repeat(2,minmax(0,1fr));border-radius:20px;max-width:100%}
+  .ftabs.four .tab{border-radius:14px;padding:10px 6px;font-size:13px}
+}
 </style>
 </head>
 <body>
