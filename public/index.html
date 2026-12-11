@@ -2018,8 +2018,9 @@ function labHost(fresh){
   }
   const c=$('lab-cnt');if(c)c.textContent=t('labCount')(list.length,gamers().length);
   function bindEnd(){const b=$('lab-end');if(b)b.onclick=()=>sendWs({t:'next',si:S.si})}
-  const box2=$('brews');if(box2&&!box2._z){box2._z=1;box2.addEventListener('click',e=>{const c=e.target.closest('.brewc');if(!c)return;const pl=S.players.find(x=>x.pid===c.dataset.pid);const b=S.potion.brews[c.dataset.pid];if(pl&&b)zoomBrew(pl,b)})}
 }
+// збільшення картки зілля працює завжди: і під час варіння, і після нього
+document.addEventListener('click',e=>{const c=e.target.closest('#brews .brewc');if(!c||!S||!S.potion)return;const pl=S.players.find(x=>x.pid===c.dataset.pid);const b=S.potion.brews[c.dataset.pid];if(pl&&b)zoomBrew(pl,b)});
 function labPlayer(fresh){
   const P=S.potion;const mine=P.brews[me];
   if(P.ended){if(fresh||!$('lab-final'))swap('<div id="lab-final">'+(mine?resultCard(mine,false):'<p class="qtitle">'+t('labLate')+'</p>')+'<p class="wait">'+t('waitFinal')+'</p></div>');return}
